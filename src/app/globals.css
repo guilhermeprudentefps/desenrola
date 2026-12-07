@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+/* Tokens da identidade visual DESENROLA (expandidos na Fase 02). */
+@theme {
+  --color-brand: #ff4d00;
+  --color-ink: #111111;
+  --color-ice: #f5f5f5;
+  --color-status: #22c55e;
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-ice);
+  color: var(--color-ink);
+}
