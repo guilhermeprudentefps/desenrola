@@ -37,6 +37,17 @@ yarn-error.log*
 # vercel
 .vercel
 
+# supabase CLI (estado local; supabase/.gitignore também cobre)
+supabase/.temp/
+supabase/.branches/
+
+# ferramentas administrativas de teste; manter apenas localmente
+/supabase/scripts/grant-test-subscription.mjs
+/supabase/scripts/promote-test-admin.mjs
+
+# manifesto temporário do upload de preview (preservado localmente)
+/docs/VERCEL-PREVIEW-UPLOAD-MANIFEST.txt
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Confirme seu e-mail</title>
+</head>
+<body style="margin:0;padding:0;background:#F5F5F5;font-family:Poppins, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Falta só um passo para ativar sua conta.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F5F5F5;">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+<tr><td style="padding:0 4px 20px;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="vertical-align:middle;"><img src="{{ .SiteURL }}/icons/icon-192.png" width="36" height="36" alt="" style="display:block;border:0;border-radius:10px;"></td>
+<td style="vertical-align:middle;padding-left:10px;font-size:18px;font-weight:800;letter-spacing:-0.3px;color:#111111;">DESENROLA</td>
+</tr></table>
+</td></tr>
+<tr><td style="background:#FFFFFF;border:1px solid #E5E5E5;border-radius:20px;overflow:hidden;">
+<div style="height:6px;background:#FF4D00;line-height:6px;font-size:0;">&nbsp;</div>
+<div style="padding:32px 28px 12px;">
+<h1 style="margin:0 0 16px;font-size:22px;line-height:30px;font-weight:800;color:#111111;">Confirme seu e-mail</h1>
+<p style="margin:0 0 16px;font-size:15px;line-height:24px;color:#111111;">Que bom ter você no Desenrola! Para ativar sua conta, confirme que este e-mail é seu.</p>
+<p style="margin:0 0 16px;font-size:15px;line-height:24px;color:#111111;">Depois da confirmação, você entra direto e completa seu perfil profissional ou cadastra sua loja.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 20px;"><tr><td style="border-radius:999px;background:#FF4D00;">
+<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email" target="_blank" style="display:inline-block;padding:14px 28px;font-family:Poppins, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:15px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:999px;">Confirmar meu e-mail</a>
+</td></tr></table>
+<p style="margin:0 0 16px;font-size:12px;line-height:18px;color:#6B6B6B;">Se o botão não funcionar, copie e cole este endereço no navegador:<br><a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email" style="color:#C23A00;word-break:break-all;">{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email</a></p>
+<p style="margin:0 0 20px;font-size:13px;line-height:20px;color:#6B6B6B;">O link vale por tempo limitado e só pode ser usado uma vez. Se expirar, peça outro na tela de login.</p>
+</div>
+</td></tr>
+<tr><td style="padding:20px 8px 0;font-size:12px;line-height:18px;color:#6B6B6B;text-align:center;">
+Você recebeu este e-mail porque alguém criou uma conta no Desenrola com este endereço. Se não foi você, ignore esta mensagem.<br>DESENROLA · Conexão profissional entre lojas e motoboys da mesma região.<br>
+Não é aplicativo de entregas e não intermedeia pagamentos.
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

@@ -1,15 +1,58 @@
 @import "tailwindcss";
 
-/* Tokens da identidade visual DESENROLA (expandidos na Fase 02). */
+/* Identidade visual DESENROLA — fonte única dos tokens. */
 @theme {
   --color-brand: #ff4d00;
+  --color-brand-600: #e64500;
+  --color-brand-700: #c23a00;
+  --color-brand-50: #fff3ed;
+  --color-brand-100: #ffe1d1;
+
   --color-ink: #111111;
+  --color-ink-800: #1c1c1c;
+  --color-ink-700: #2a2a2a;
   --color-ice: #f5f5f5;
+  --color-line: #e5e5e5;
+  --color-muted: #6b6b6b;
+
   --color-status: #22c55e;
+  --color-status-50: #ecfdf3;
+  --color-status-700: #15803d;
+  --color-danger: #dc2626;
+  --color-danger-50: #fef2f2;
+
   --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 1.25rem;
+  --radius-control: 1rem;
+  /* Painéis de destaque (hero, planos, CTA, blocos escuros). */
+  --radius-panel: 1.75rem;
+  --shadow-card: 0 1px 2px rgb(17 17 17 / 0.04), 0 8px 24px -12px rgb(17 17 17 / 0.12);
+  --shadow-brand: 0 10px 30px -10px rgb(255 77 0 / 0.55);
 }
 
-body {
-  background: var(--color-ice);
-  color: var(--color-ink);
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: var(--color-ice);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
 }

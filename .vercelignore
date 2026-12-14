@@ -1,0 +1,21 @@
+# Segredos locais e arquivos de ambiente (inclui .env.example)
+.env*
+
+# Material interno e de banco; não faz parte do runtime web
+docs/
+supabase/
+
+# Instruções e estado local do agente/usuário
+AGENTS.md
+.agents/
+.codex/
+.aws/
+
+# Arquivos locais e de desenvolvimento
+README.md
+coverage/
+*.tsbuildinfo
+*.pem
+.gitignore
+.gitattributes
+next-env.d.ts
