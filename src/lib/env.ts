@@ -23,8 +23,10 @@ export function getPublicEnv(): PublicEnv {
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || undefined,
   });
   if (!parsed.success) {
+    const invalidVariables = [...new Set(parsed.error.issues.map((issue) => String(issue.path[0])))];
     throw new Error(
-      "Variáveis de ambiente do Supabase ausentes ou inválidas. Copie .env.example para .env.local e preencha.",
+      `Variáveis de ambiente ausentes ou inválidas: ${invalidVariables.join(", ")}. ` +
+        "Confira os valores no ambiente de build; nenhum valor foi incluído nesta mensagem.",
     );
   }
   cached = parsed.data;
