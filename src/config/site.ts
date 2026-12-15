@@ -1,3 +1,5 @@
+import { platformSiteUrl } from "@/lib/auth/platform-url";
+
 /**
  * URL pública do site para SEO (metadataBase, sitemap, robots, Open Graph).
  * Em produção defina NEXT_PUBLIC_SITE_URL (ex.: https://seu-dominio). Sem ela, usa localhost
@@ -5,9 +7,7 @@
  */
 export function publicSiteUrl(): string {
   const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  const vercelHost = process.env.VERCEL_BRANCH_URL || process.env.VERCEL_URL;
-  const fallback = vercelHost ? `https://${vercelHost}` : "http://localhost:3000";
-  return (raw || fallback).replace(/\/+$/, "");
+  return (raw || platformSiteUrl() || "http://localhost:3000").replace(/\/+$/, "");
 }
 
 export const siteInfo = {

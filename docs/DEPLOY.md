@@ -9,7 +9,7 @@ hospedagem e das credenciais, que ainda não foram definidos.
 |---|---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | público | sim | Projeto Supabase de produção |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | público | sim | Chave publicável (respeita RLS) |
-| `NEXT_PUBLIC_SITE_URL` | público | sim | `https://SEU-DOMINIO`, sem barra final. Links de e-mail, Open Graph, sitemap e robots |
+| `NEXT_PUBLIC_SITE_URL` | público | recomendada | `https://SEU-DOMINIO`, sem barra final. Links de e-mail, Open Graph, sitemap e robots. Sem ela, usa a URL do Netlify (`URL`/`DEPLOY_PRIME_URL`, fixada no build) ou da Vercel |
 | `DESENROLA_INDEXAVEL` | servidor | fora da Vercel | `1` só em produção para liberar indexação |
 | `SUPABASE_SERVICE_ROLE_KEY` | **servidor** | futuro (webhook) | Nunca com prefixo `NEXT_PUBLIC_` |
 | `GOOGLE_PLACES_API_KEY` | **servidor** | não | Fotos reais de fachada (desligado sem ela) |

@@ -35,6 +35,10 @@ function authErrorMessage(code: string | undefined, fallback = genericError) {
       return "A nova senha precisa ser diferente da atual.";
     case "signup_disabled":
       return "Novos cadastros estão temporariamente desativados.";
+    case "email_address_invalid":
+      return "Este endereço de e-mail não pode ser usado. Confira o e-mail ou use outro.";
+    case "email_address_not_authorized":
+      return "Não conseguimos enviar o e-mail de confirmação para este endereço agora. Tente mais tarde ou use outro e-mail.";
     case "user_banned":
       return "Esta conta está bloqueada. Fale com o suporte.";
     default:
@@ -49,29 +53,65 @@ const signUpInput = z.object({
 });
 
 /** Cria a conta no Supabase Auth. O gatilho `handle_new_user` cria `profiles` com o papel informado. */
+const unavailableError = "O envio de e-mails do Desenrola está indisponível no momento. Tente novamente mais tarde.";
+
+/** Link de retorno dos e-mails de autenticação; sem URL configurada, registra e devolve null. */
+function callbackOrLog(scope: string, next: string) {
+  const url = authCallbackUrl(next);
+  if (!url) {
+    logServerError(scope, new Error("URL pública do site desconhecida: defina NEXT_PUBLIC_SITE_URL no ambiente e refaça o build."), { stage: "siteUrl" });
+  }
+  return url;
+}
+
+/** Erros esperados no cadastro (validação/limite do Auth): não são falhas do sistema. */
+// Limite de envio e e-mail não autorizado são do PROJETO (SMTP), não do usuário: ficam no log.
+const expectedSignUpCodes = new Set(["weak_password", "over_request_rate_limit", "email_address_invalid"]);
+
+/**
+ * Cria a conta no Supabase Auth. O gatilho `handle_new_user` cria `profiles` com o papel
+ * informado NA MESMA TRANSAÇÃO do usuário do Auth: ou existem os dois, ou nenhum.
+ * Repetir o envio com o mesmo e-mail não duplica nada (e-mail único no Auth): para conta
+ * ainda não confirmada o Supabase só reenvia o link. O perfil profissional/loja é criado
+ * no primeiro acesso (`/bem-vindo`), para onde o painel sempre leva quem não concluiu.
+ */
 export async function signUpAction(input: z.input<typeof signUpInput>): Promise<ActionResult> {
   const parsed = signUpInput.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Confira os dados do formulário." };
   const { role, account } = parsed.data;
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({
-    email: account.email,
-    password: account.password,
-    options: {
-      emailRedirectTo: authCallbackUrl(DASHBOARD_ROUTER),
-      // Lidos SOMENTE pelo gatilho de cadastro. "admin" é recusado pelo banco.
-      data: { role, full_name: account.fullName.trim(), phone: normalizePhone(account.phone) },
-    },
-  });
+  let stage = "siteUrl";
+  try {
+    const emailRedirectTo = callbackOrLog("auth.signUp", DASHBOARD_ROUTER);
+    // Sem URL não há link de confirmação válido: não cria uma conta que não poderia ser ativada.
+    if (!emailRedirectTo) return { ok: false, code: "site_url_missing", message: unavailableError };
 
-  if (error) {
-    // Erro do gatilho/constraints chega como erro genérico de banco: não vaze detalhes.
-    return { ok: false, code: error.code, message: authErrorMessage(error.code) };
+    stage = "client";
+    const supabase = await createClient();
+    stage = "signUp";
+    const { error } = await supabase.auth.signUp({
+      email: account.email,
+      password: account.password,
+      options: {
+        emailRedirectTo,
+        // Lidos SOMENTE pelo gatilho de cadastro. "admin" é recusado pelo banco.
+        data: { role, full_name: account.fullName.trim(), phone: normalizePhone(account.phone) },
+      },
+    });
+
+    if (error) {
+      // Erro do gatilho/constraints ou do envio de e-mail chega como erro genérico: registra
+      // os detalhes técnicos no servidor e não vaza nada para a tela.
+      if (!expectedSignUpCodes.has(error.code ?? "")) logServerError("auth.signUp", error, { stage, role });
+      return { ok: false, code: error.code, message: authErrorMessage(error.code) };
+    }
+    // Com confirmação de e-mail ativa, o Supabase responde igual para e-mail novo ou já
+    // cadastrado (evita enumeração de contas). A tela sempre pede para checar o e-mail.
+    return { ok: true };
+  } catch (err) {
+    logServerError("auth.signUp", err, { stage, role });
+    return { ok: false, message: genericError };
   }
-  // Com confirmação de e-mail ativa, o Supabase responde igual para e-mail novo ou já
-  // cadastrado (evita enumeração de contas). A tela sempre pede para checar o e-mail.
-  return { ok: true };
 }
 
 export type SignInResult = { ok: true; redirectTo: string } | { ok: false; message: string; code?: string };
@@ -125,14 +165,18 @@ export async function resendConfirmationAction(input: { email: string }): Promis
   const parsed = emailSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Informe um e-mail válido." };
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.resend({
-    type: "signup",
-    email: parsed.data.email,
-    options: { emailRedirectTo: authCallbackUrl(DASHBOARD_ROUTER) },
-  });
-  if (error && (error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit")) {
-    return { ok: false, code: error.code, message: authErrorMessage(error.code) };
+  try {
+    const emailRedirectTo = callbackOrLog("auth.resend", DASHBOARD_ROUTER);
+    if (!emailRedirectTo) return { ok: false, code: "site_url_missing", message: unavailableError };
+    const supabase = await createClient();
+    const { error } = await supabase.auth.resend({ type: "signup", email: parsed.data.email, options: { emailRedirectTo } });
+    if (error && (error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit")) {
+      return { ok: false, code: error.code, message: authErrorMessage(error.code) };
+    }
+    if (error) logServerError("auth.resend", error);
+  } catch (err) {
+    logServerError("auth.resend", err);
+    return { ok: false, message: genericError };
   }
   // Resposta neutra: não revela se o e-mail existe ou já foi confirmado.
   return { ok: true, message: "Se houver um cadastro pendente para este e-mail, enviamos um novo link." };
@@ -142,12 +186,18 @@ export async function requestPasswordResetAction(input: { email: string }): Prom
   const parsed = emailSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Informe um e-mail válido." };
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: authCallbackUrl("/redefinir-senha"),
-  });
-  if (error && (error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit")) {
-    return { ok: false, code: error.code, message: authErrorMessage(error.code) };
+  try {
+    const redirectTo = callbackOrLog("auth.resetPassword", "/redefinir-senha");
+    if (!redirectTo) return { ok: false, code: "site_url_missing", message: unavailableError };
+    const supabase = await createClient();
+    const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, { redirectTo });
+    if (error && (error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit")) {
+      return { ok: false, code: error.code, message: authErrorMessage(error.code) };
+    }
+    if (error) logServerError("auth.resetPassword", error);
+  } catch (err) {
+    logServerError("auth.resetPassword", err);
+    return { ok: false, message: genericError };
   }
   return { ok: true, message: "Se existir uma conta com este e-mail, você vai receber um link para criar uma nova senha." };
 }

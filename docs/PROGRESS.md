@@ -837,3 +837,19 @@ Sintoma: após o login no iPhone, tela "Algo deu errado. Não foi possível carr
 - Logs no servidor: `src/instrumentation.ts` (`onRequestError`) e `lib/observability/log.ts`, uma linha JSON `desenrola:error` com rota, tipo, digest e erro sanitizado (sem e-mails, JWT, chaves, cookies, telefones ou query string). A DAL não ignora mais erros de consulta do perfil ou do onboarding: registra e lança, em vez de mostrar "Conta indisponível" por engano. O proxy registra falhas de `getClaims()` e segue sem sessão, mantendo as rotas protegidas bloqueadas.
 
 **Testes** (`supabase/tests/login-e2e.mjs`, servidor de produção local + DESENROLA-TESTE): rotas protegidas sem sessão → `/entrar`; logout de outra origem → 403; logout → 303; senha errada → aviso, sem sessão; sanitização dos logs. Typecheck, lint e build verdes. **Login, sessão e logout com conta real: pendentes**, aguardando `E2E_EMAIL`/`E2E_PASSWORD` em `.env.test.local`. Não houve acesso aos logs nem à URL do Netlify.
+
+## Correção — Cadastro em produção (Netlify) (2026-12-15)
+
+Sintoma: "Não foi possível criar a conta. Não conseguimos falar com o servidor agora…" ao clicar em "Criar conta".
+
+**Causa (reproduzida).** Sem `NEXT_PUBLIC_SITE_URL` no ambiente do Netlify, `getSiteUrl()` só conhecia as variáveis da Vercel e **lançava** "Defina NEXT_PUBLIC_SITE_URL…". Isso acontecia ao montar o `emailRedirectTo` da confirmação, **antes** da chamada ao Supabase Auth. A action respondia HTTP 500, e `callSafely` exibia a mensagem de conexão. Nenhum usuário era criado. O login não usa essa função, por isso funcionava. Reenvio de confirmação e "esqueci minha senha" tinham o mesmo defeito.
+
+**Correção**
+- A URL pública usa `NEXT_PUBLIC_SITE_URL`; sem ela, a URL do Netlify embutida no build (`next.config` `env`: `CONTEXT=production` → `URL`, demais contextos → `DEPLOY_PRIME_URL`), depois as variáveis do Netlify em execução e, por fim, as da Vercel (`lib/auth/platform-url.ts`). Também vale para metadataBase, sitemap e robots, que caíam em localhost.
+- `signUpAction`, `resendConfirmationAction` e `requestPasswordResetAction` nunca lançam. Sem URL, registram `desenrola:error` com a instrução de configuração e devolvem uma mensagem clara. Falhas do Auth que não são do usuário (limite de envio, e-mail não autorizado, erro do gatilho) também são registradas.
+- `callSafely` distingue falha de rede e falha do servidor. O log preserva o `digest` (antes era mascarado).
+- Duplicidade e cadastro parcial: o e-mail é único no Auth, e o perfil (`profiles`) é criado pelo gatilho na mesma transação do usuário. Se o envio do e-mail falha, o Supabase desfaz a criação (verificado: o login devolve `invalid_credentials`, não `email_not_confirmed`). O perfil profissional é criado em `/bem-vindo`, para onde o painel leva quem não concluiu.
+
+**Testes** (servidor de produção local + DESENROLA-TESTE): build sem URL (antes da correção) → HTTP 500 reproduzido; build simulando o Netlify (`NETLIFY`, `CONTEXT`, `URL` só no build) → action 200; build sem nenhuma URL → 200 com mensagem clara e log; nova tentativa com o mesmo e-mail → mesma resposta, sem erro; e2e de login (anônimo) verde; typecheck, lint e build verdes.
+
+**Bloqueio externo (configuração do Supabase, não do código):** o DESENROLA-TESTE usa o SMTP padrão, que bateu o limite de envio (`over_email_send_rate_limit`, HTTP 429) e só entrega para membros da organização. Com isso, o cadastro com e-mail real não pôde ser concluído de ponta a ponta. Para usuários reais é preciso configurar SMTP próprio (Auth > SMTP) e incluir a URL do Netlify em Auth > URL Configuration (Site URL e Redirect URLs `https://<site>/auth/callback**`).

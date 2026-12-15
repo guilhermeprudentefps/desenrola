@@ -1,7 +1,16 @@
 import type { NextConfig } from "next";
 
+/**
+ * URL pública fornecida pela hospedagem durante o build, usada quando NEXT_PUBLIC_SITE_URL não
+ * foi definida. Netlify: `CONTEXT` = production → `URL` (domínio principal do site); deploy
+ * previews e branches → `DEPLOY_PRIME_URL`. Fica embutida no build (é pública, não é segredo).
+ */
+const platformSiteUrl = process.env.NETLIFY
+  ? (process.env.CONTEXT === "production" ? process.env.URL : process.env.DEPLOY_PRIME_URL || process.env.URL) ?? ""
+  : "";
+
 const nextConfig: NextConfig = {
-  /* config options here */
+  env: { DESENROLA_PLATFORM_SITE_URL: platformSiteUrl },
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {

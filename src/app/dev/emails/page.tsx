@@ -14,7 +14,7 @@ export default function Page({ searchParams }: PageProps<"/dev/emails">) {
 
 async function Preview({ searchParams }: Pick<PageProps<"/dev/emails">, "searchParams">) {
   const { m } = await searchParams;
-  const previews = emailPreviews(getSiteUrl());
+  const previews = emailPreviews(getSiteUrl() ?? "http://localhost:3000");
   const current = previews.find((p) => p.id === m) ?? previews[0];
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 py-8 lg:flex-row">

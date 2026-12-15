@@ -42,7 +42,9 @@ export function describeError(err: unknown) {
     message: e.message !== undefined ? redact(e.message) : undefined,
     code: typeof e.code === "string" || typeof e.code === "number" ? String(e.code) : undefined,
     status: typeof e.status === "number" ? e.status : undefined,
-    digest: typeof e.digest === "string" ? redact(e.digest) : undefined,
+    // O digest é um código técnico (hash) exibido na tela de erro: não é dado pessoal e precisa
+    // ficar intacto para cruzar a tela com o log.
+    digest: typeof e.digest === "string" ? e.digest.slice(0, 64) : undefined,
     cause: cause
       ? { name: typeof cause.name === "string" ? cause.name : undefined, code: typeof cause.code === "string" ? cause.code : undefined, message: cause.message !== undefined ? redact(cause.message) : undefined }
       : undefined,
