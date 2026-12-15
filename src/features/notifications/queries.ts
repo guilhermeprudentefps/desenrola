@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { logServerError } from "@/lib/observability/log";
 
 /** Notificações internas do usuário (RLS: só as próprias). Sem duplicatas: índice único no banco por (motoboy, vaga). */
 export async function getMyNotifications(opts: { limit?: number; unreadOnly?: boolean } = {}) {
@@ -16,7 +17,8 @@ export async function getMyNotifications(opts: { limit?: number; unreadOnly?: bo
 
 export async function getUnreadCount() {
   const supabase = await createClient();
-  const { count } = await supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null);
+  const { count, error } = await supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null);
+  if (error) logServerError("notifications.unreadCount", error);
   return count ?? 0;
 }
 

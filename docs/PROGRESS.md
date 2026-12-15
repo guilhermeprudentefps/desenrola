@@ -821,3 +821,19 @@ Sem conexão ao Supabase, sem migrations e sem alterações de RLS/permissões.
 **Testado**: typecheck, lint e build verdes. Visual 390 px e 1440 px: landing, cadastro, documentos, pré-visualização de e-mails e imagem OG. Rotas: `/termos`, `/privacidade`, `/cookies`, `/robots.txt`, `/sitemap.xml`, `/opengraph-image`, `/favicon.ico` → 200; webhook POST → 501; `/dev/emails` → 404 em produção.
 
 **Bloqueios**: revisão jurídica e campos `[A DEFINIR]`; registro do aceite (pendência 12); provedor de e-mail/SMTP; domínio e hospedagem; provedor de pagamento e acesso do servidor às funções `private.*` (pendência 6); coluna `stores.google_place_id` e provedor de mapas (pendência 9). Os modelos de e-mail precisam ser colados no painel do projeto hospedado.
+
+## Correção — Login em produção (Netlify, iPhone) (2026-12-15)
+
+Sintoma: após o login no iPhone, tela "Algo deu errado. Não foi possível carregar esta página." (`app/error.tsx`, o boundary raiz).
+
+**Causa.** O login fazia `redirect()` dentro da Server Action chamada numa transição do cliente. Nesse caso o Next busca a página de destino por uma requisição interna à própria origem (`createRedirectRenderResult` em `next/dist/server/app-render/action-handler.js`) e a transmite junto com a resposta da action; `/painel` ainda redirecionava de novo no meio do streaming. Em hospedagem serverless essa cadeia é frágil, e qualquer falha nela (500, timeout, resposta não-RSC) rejeitava a promessa da action. Sem `error.tsx` nos grupos `(auth)` e `(conta)`, o erro subia até o boundary raiz, sem saída além de "Tentar novamente", que repetia a mesma cadeia. Nada era registrado no servidor. Erros de componentes nos layouts das áreas (sino, resumo da conta, seletor de loja) também iam para o boundary raiz.
+
+**Correção**
+- `signInAction` só autentica e devolve `{ ok, redirectTo }`, com o destino final decidido pelo papel no banco (`resolveHomePath` na DAL). O navegador abre o destino com navegação completa (`location.replace`), já com os cookies gravados. Mesmo padrão em `updatePasswordAction`.
+- Logout: o botão "Sair" faz POST para o Route Handler `/auth/sair` (303 → `/entrar?aviso=saiu`), que limpa os cookies na mesma resposta e recusa POST de outra origem. A action `signOutAction` foi removida.
+- Formulários de autenticação chamam actions por `callSafely`: falha de rede ou do servidor vira aviso no formulário, não tela de erro.
+- Telas de erro (`RecoverableError`): tentar novamente, recarregar, voltar ao início, entrar de novo ou sair da conta, mais o código `digest` para o suporte. Novos `error.tsx` em `(auth)` e `(conta)`, e `global-error.tsx`.
+- Componentes de layout das áreas degradam sem derrubar a tela (com `unstable_rethrow`).
+- Logs no servidor: `src/instrumentation.ts` (`onRequestError`) e `lib/observability/log.ts`, uma linha JSON `desenrola:error` com rota, tipo, digest e erro sanitizado (sem e-mails, JWT, chaves, cookies, telefones ou query string). A DAL não ignora mais erros de consulta do perfil ou do onboarding: registra e lança, em vez de mostrar "Conta indisponível" por engano. O proxy registra falhas de `getClaims()` e segue sem sessão, mantendo as rotas protegidas bloqueadas.
+
+**Testes** (`supabase/tests/login-e2e.mjs`, servidor de produção local + DESENROLA-TESTE): rotas protegidas sem sessão → `/entrar`; logout de outra origem → 403; logout → 303; senha errada → aviso, sem sessão; sanitização dos logs. Typecheck, lint e build verdes. **Login, sessão e logout com conta real: pendentes**, aguardando `E2E_EMAIL`/`E2E_PASSWORD` em `.env.test.local`. Não houve acesso aos logs nem à URL do Netlify.

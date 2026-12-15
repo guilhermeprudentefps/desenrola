@@ -12,6 +12,7 @@ import { Notice } from "@/components/ui/notice";
 import { PasswordField } from "@/components/ui/password-field";
 import { emailSchema, newPasswordSchema, type EmailValues, type NewPasswordValues } from "@/lib/validations/auth";
 import { requestPasswordResetAction, updatePasswordAction, type ActionResult } from "./actions";
+import { callSafely, hardNavigate } from "./safe-action";
 
 /** Pede o link de recuperação. Resposta sempre neutra (não revela se o e-mail existe). */
 export function ForgotPasswordForm() {
@@ -32,7 +33,7 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit((v) => startTransition(async () => setResult(await requestPasswordResetAction(v))))} noValidate className="flex flex-col gap-5">
+    <form onSubmit={handleSubmit((v) => startTransition(async () => setResult(await callSafely(() => requestPasswordResetAction(v)))))} noValidate className="flex flex-col gap-5">
       {expired && !result && <Notice tone="warning" title="Link expirado ou já usado">Peça um novo link abaixo.</Notice>}
       <InputField label="E-mail da conta" type="email" autoComplete="email" inputMode="email" required error={errors.email?.message} {...register("email")} />
       {result && !result.ok && <Notice tone="warning">{result.message}</Notice>}
@@ -54,7 +55,11 @@ export function ResetPasswordForm() {
   });
 
   return (
-    <form onSubmit={handleSubmit((v) => startTransition(async () => setResult(await updatePasswordAction(v))))} noValidate className="flex flex-col gap-5">
+    <form onSubmit={handleSubmit((v) => startTransition(async () => {
+      const res = await callSafely(() => updatePasswordAction(v));
+      if (res.ok) { hardNavigate(res.redirectTo); return; }
+      setResult(res);
+    }))} noValidate className="flex flex-col gap-5">
       <PasswordField label="Nova senha" required autoComplete="new-password" hint="8+ caracteres, letras e números" error={errors.password?.message} {...register("password")} />
       <PasswordField label="Confirmar nova senha" required autoComplete="new-password" error={errors.passwordConfirm?.message} {...register("passwordConfirm")} />
       {result && !result.ok && <Notice tone="warning">{result.message}</Notice>}

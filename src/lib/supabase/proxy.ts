@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getPublicEnv } from "@/lib/env";
+import { logServerError, safePath } from "@/lib/observability/log";
 import type { Database } from "./database.types";
 
 /**
@@ -27,6 +28,17 @@ export async function updateSession(request: NextRequest) {
   });
 
   // Não coloque código entre a criação do cliente e getClaims(): é aqui que o token é renovado.
-  const { data } = await supabase.auth.getClaims();
-  return { response, claims: data?.claims ?? null };
+  try {
+    const { data, error } = await supabase.auth.getClaims();
+    // Sem sessão é o caso normal. Outros erros (refresh token inválido, rede) ficam registrados.
+    if (error && error.name !== "AuthSessionMissingError") {
+      logServerError("proxy.getClaims", error, { path: safePath(request.nextUrl.pathname) });
+    }
+    return { response, claims: data?.claims ?? null };
+  } catch (err) {
+    // Falha inesperada (ex.: rede até o Supabase): segue SEM sessão, o que mantém as rotas
+    // protegidas bloqueadas (o proxy manda para o login) em vez de quebrar com erro 500.
+    logServerError("proxy.getClaims", err, { path: safePath(request.nextUrl.pathname) });
+    return { response, claims: null };
+  }
 }

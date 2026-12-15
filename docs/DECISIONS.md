@@ -18,6 +18,8 @@ Formato: data — decisão — motivo. Pendências de produto ficam na seção f
 - 2026-12-07 — Ícones Lucide 1.x: motoboy = `Motorbike`; erro = `CircleExclamationPoint` (nomes mudaram em relação ao 0.x).
 - 2026-12-07 — Navegação por papel declarada em `src/config/navigation.ts`; ao implementar uma tela, marcar `ready: true`.
 - 2026-12-07 — Com Cache Components, valores instáveis (`new Date()`, `Math.random()`) não podem ser lidos durante o prerender.
+- 2026-12-15 — Login e troca de senha NÃO usam `redirect()` dentro da Server Action: a action devolve o destino e o cliente navega com `location.replace` (navegação completa). Logout é POST para o Route Handler `/auth/sair`. Motivo: o redirect em action depende de uma busca interna do Next à própria origem, que falhava em produção (Netlify/iPhone) e levava à tela de erro raiz.
+- 2026-12-15 — Erros do servidor são registrados por `instrumentation.ts` (`onRequestError`) e `lib/observability/log.ts`, sempre sanitizados (sem dados pessoais, tokens, cookies ou query string). Componentes de layout chamam `unstable_rethrow` antes de engolir erros.
 
 ### Banco de dados (Fases 03A e 03A.1)
 - 2026-12-07 — Enums PostgreSQL para estados, com valores em português alinhados à spec.

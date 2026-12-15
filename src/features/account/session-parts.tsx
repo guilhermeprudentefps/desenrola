@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { unstable_rethrow } from "next/navigation";
+import { logServerError } from "@/lib/observability/log";
 import { getSession, requireRole } from "@/lib/auth/dal";
 import type { AppRole } from "@/lib/auth/routes";
 
@@ -14,7 +16,15 @@ export async function RoleGate({ role, children }: { role: AppRole; children: Re
 
 /** Nome e e-mail do usuário logado (sidebar). */
 export async function AccountSummary() {
-  const session = await getSession();
+  // Fica no layout (fora do error.tsx da área): falha aqui só esconde o nome.
+  let session: Awaited<ReturnType<typeof getSession>>;
+  try {
+    session = await getSession();
+  } catch (err) {
+    unstable_rethrow(err);
+    logServerError("layout.accountSummary", err);
+    return null;
+  }
   if (!session) return null;
   return (
     <div className="mb-1 min-w-0">

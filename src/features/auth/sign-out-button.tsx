@@ -1,11 +1,13 @@
 import { LogOut } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
-import { signOutAction } from "./actions";
 
-/** Logout por Server Action (form POST): funciona mesmo sem JavaScript. */
+/**
+ * Logout por formulário POST para /auth/sair (Route Handler): navegação completa até /entrar,
+ * com os cookies apagados na mesma resposta. Funciona mesmo sem JavaScript.
+ */
 export function SignOutButton({ className, compact }: { className?: string; compact?: boolean }) {
   return (
-    <form action={signOutAction}>
+    <form action="/auth/sair" method="post">
       <button
         type="submit"
         aria-label={compact ? "Sair da conta" : undefined}

@@ -7,6 +7,7 @@ import { Notice } from "@/components/ui/notice";
 import type { AccountValues, ConsentValues } from "@/lib/validations/auth";
 import { JourneyProgress, NextSteps } from "@/features/onboarding/journey";
 import { resendConfirmationAction, signUpAction, type ActionResult } from "./actions";
+import { callSafely } from "./safe-action";
 import { AccountStep, ConsentStep } from "./signup-steps";
 
 type Role = "motoboy" | "lojista";
@@ -44,7 +45,7 @@ export function SignupFlow({ role }: { role: Role }) {
   const submit = (values: ConsentValues) => {
     setConsent(values);
     startTransition(async () => {
-      const res = await signUpAction({ role, account, consent: values });
+      const res = await callSafely(() => signUpAction({ role, account, consent: values }));
       setResult(res);
       if (res.ok) window.scrollTo({ top: 0 });
     });
@@ -113,7 +114,7 @@ function SignupDone({ role, email }: { role: Role; email: string }) {
       </div>
       {resent && <Notice tone={resent.ok ? "success" : "warning"} className="text-left">{resent.message}</Notice>}
       <div className="mt-2 flex flex-wrap justify-center gap-2">
-        <Button variant="secondary" loading={pending} onClick={() => startTransition(async () => setResent(await resendConfirmationAction({ email })))}>
+        <Button variant="secondary" loading={pending} onClick={() => startTransition(async () => setResent(await callSafely(() => resendConfirmationAction({ email }))))}>
           Reenviar link
         </Button>
         <ButtonLink href="/entrar">Ir para o login</ButtonLink>

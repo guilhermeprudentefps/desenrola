@@ -1,11 +1,11 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { resolveHomePath } from "@/lib/auth/dal";
 import { authCallbackUrl } from "@/lib/auth/site-url";
-import { DASHBOARD_ROUTER, LOGIN_ROUTE, safeNextPath } from "@/lib/auth/routes";
+import { logServerError } from "@/lib/observability/log";
+import { DASHBOARD_ROUTER, safeNextPath } from "@/lib/auth/routes";
 import { normalizePhone } from "@/lib/validations/common";
 import {
   accountSchema, consentSchema, emailSchema, loginSchema, newPasswordSchema,
@@ -74,17 +74,51 @@ export async function signUpAction(input: z.input<typeof signUpInput>): Promise<
   return { ok: true };
 }
 
-export async function signInAction(input: z.input<typeof loginSchema> & { next?: string }): Promise<ActionResult> {
+export type SignInResult = { ok: true; redirectTo: string } | { ok: false; message: string; code?: string };
+
+/** Erros esperados do Auth (credenciais, confirmação, limite): não são falhas do sistema. */
+const expectedSignInCodes = new Set([
+  "invalid_credentials", "email_not_confirmed", "over_request_rate_limit", "over_email_send_rate_limit", "user_banned",
+]);
+
+/**
+ * Login. NÃO usa redirect() aqui: o redirecionamento dentro de Server Action faz o servidor
+ * buscar a página de destino em uma requisição interna para a própria origem e transmiti-la
+ * junto com a resposta da action, encadeando /painel → área do papel dentro de uma transição
+ * do cliente. Em hospedagem serverless (Netlify) e no Safari do iPhone, qualquer falha nessa
+ * cadeia virava a tela "Algo deu errado". Agora a action só grava os cookies de sessão e
+ * devolve o destino final (papel lido do banco); o navegador abre o destino com uma
+ * navegação completa, já com os cookies gravados.
+ */
+export async function signInAction(input: z.input<typeof loginSchema> & { next?: string }): Promise<SignInResult> {
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Informe e-mail e senha." };
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
-  if (error) return { ok: false, code: error.code, message: authErrorMessage(error.code, "Não foi possível entrar. Tente novamente.") };
+  let stage = "client";
+  try {
+    const supabase = await createClient();
+    stage = "signInWithPassword";
+    const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
+    if (error) {
+      if (!expectedSignInCodes.has(error.code ?? "")) logServerError("auth.signIn", error, { stage });
+      return { ok: false, code: error.code, message: authErrorMessage(error.code, "Não foi possível entrar. Tente novamente.") };
+    }
 
-  // Descarta telas guardadas no cache do navegador de uma sessão anterior.
-  revalidatePath("/", "layout");
-  redirect(safeNextPath(input.next));
+    const requested = safeNextPath(input.next, "");
+    if (requested) return { ok: true, redirectTo: requested };
+
+    stage = "resolveHome";
+    try {
+      return { ok: true, redirectTo: await resolveHomePath(supabase, data.user.id) };
+    } catch (err) {
+      // A sessão já está gravada: o roteador do painel tenta de novo na próxima página.
+      logServerError("auth.signIn", err, { stage });
+      return { ok: true, redirectTo: DASHBOARD_ROUTER };
+    }
+  } catch (err) {
+    logServerError("auth.signIn", err, { stage });
+    return { ok: false, message: genericError };
+  }
 }
 
 export async function resendConfirmationAction(input: { email: string }): Promise<ActionResult> {
@@ -119,24 +153,24 @@ export async function requestPasswordResetAction(input: { email: string }): Prom
 }
 
 /** Define a nova senha. Exige a sessão aberta pelo link de recuperação (ou um login normal). */
-export async function updatePasswordAction(input: z.input<typeof newPasswordSchema>): Promise<ActionResult> {
+export async function updatePasswordAction(input: z.input<typeof newPasswordSchema>): Promise<SignInResult> {
   const parsed = newPasswordSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Confira a nova senha." };
 
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  if (!data?.claims) return { ok: false, message: "Seu link expirou. Peça um novo link de recuperação." };
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase.auth.getClaims();
+    if (!data?.claims) return { ok: false, message: "Seu link expirou. Peça um novo link de recuperação." };
 
-  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
-  if (error) return { ok: false, code: error.code, message: authErrorMessage(error.code) };
-
-  redirect(DASHBOARD_ROUTER);
-}
-
-export async function signOutAction() {
-  const supabase = await createClient();
-  // scope "local": encerra esta sessão (os outros aparelhos continuam logados).
-  await supabase.auth.signOut({ scope: "local" });
-  revalidatePath("/", "layout");
-  redirect(`${LOGIN_ROUTE}?aviso=saiu`);
+    const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+    if (error) {
+      if (error.code !== "weak_password" && error.code !== "same_password") logServerError("auth.updatePassword", error);
+      return { ok: false, code: error.code, message: authErrorMessage(error.code) };
+    }
+  } catch (err) {
+    logServerError("auth.updatePassword", err);
+    return { ok: false, message: genericError };
+  }
+  // Mesmo motivo do login: o navegador abre o painel com navegação completa.
+  return { ok: true, redirectTo: DASHBOARD_ROUTER };
 }
