@@ -23,7 +23,7 @@ async function Onboarding() {
   return (
     <>
       <JourneyProgress role={profile.role} current={2} className="mb-8" />
-      <Badge tone={profile.role === "motoboy" ? "success" : "brand"} className="self-start">E-mail confirmado</Badge>
+      <Badge tone={profile.role === "motoboy" ? "success" : "brand"} className="self-start">Conta criada</Badge>
       <h1 className="mt-3 text-3xl font-bold tracking-tight">Olá, {firstName}!</h1>
       {profile.role === "motoboy" ? (
         <>

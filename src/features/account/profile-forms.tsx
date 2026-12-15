@@ -12,6 +12,7 @@ import { phoneSchema } from "@/lib/validations/common";
 import { emptyStore, type StoreValues } from "@/lib/validations/store";
 import type { CourierProfileValues } from "@/lib/validations/auth";
 import { z } from "zod";
+import { callSafely, hardNavigate } from "@/features/auth/safe-action";
 import { createStoreAction, saveCourierProfileAction, updateAccountAction, type SaveResult } from "./actions";
 
 function ResultNotice({ result, success = "Alterações salvas." }: { result: SaveResult | null; success?: string }) {
@@ -34,7 +35,9 @@ export function CourierProfileForm({ defaultValues, mode }: { defaultValues: Cou
       onNext={(values) =>
         startTransition(async () => {
           setResult(null);
-          setResult(await saveCourierProfileAction(values, mode === "onboarding" ? { redirectTo: "/motoboy" } : undefined));
+          const res = await callSafely(() => saveCourierProfileAction(values, mode === "onboarding" ? { redirectTo: "/motoboy" } : undefined));
+          if (res.ok && res.redirectTo) { hardNavigate(res.redirectTo); return; }
+          setResult(res);
         })
       }
     />
@@ -58,8 +61,9 @@ export function StoreCreateForm({ redirectTo, note }: { redirectTo: "/lojista" |
         startTransition(async () => {
           setValues(store);
           setResult(null);
-          const res = await createStoreAction({ store, pendingStoreId }, { redirectTo });
-          if (!res.ok && res.storeId) setPendingStoreId(res.storeId);
+          const res = await callSafely(() => createStoreAction({ store, pendingStoreId }, { redirectTo }));
+          if (res.ok && res.redirectTo) { hardNavigate(res.redirectTo); return; }
+          if (!res.ok && "storeId" in res && res.storeId) setPendingStoreId(res.storeId);
           setResult(res);
         })
       }

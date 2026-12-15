@@ -55,7 +55,17 @@ export function describeError(err: unknown) {
  * Uma linha JSON por ocorrência, fácil de filtrar nos logs ("desenrola:error").
  * `context` deve conter apenas dados técnicos (rota, etapa, códigos), nunca entrada do usuário.
  */
+/**
+ * Sinal interno do Next com Cache Components: ao terminar a pré-renderização do shell, os
+ * fetch() pendentes são rejeitados de propósito. Não é falha da aplicação; registrar só gera ruído.
+ */
+function isPrerenderAbort(err: unknown): boolean {
+  const message = typeof err === "object" && err !== null && "message" in err ? String((err as { message: unknown }).message) : String(err ?? "");
+  return message.includes("During prerendering, fetch() rejects when the prerender is complete");
+}
+
 export function logServerError(scope: string, err: unknown, context: Record<string, string | number | boolean | undefined> = {}) {
+  if (isPrerenderAbort(err)) return;
   const safeContext = Object.fromEntries(Object.entries(context).map(([k, v]) => [k, typeof v === "string" ? redact(v) : v]));
   console.error(JSON.stringify({ tag: "desenrola:error", scope, at: new Date().toISOString(), ...safeContext, error: describeError(err) }));
 }

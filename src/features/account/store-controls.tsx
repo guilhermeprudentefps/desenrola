@@ -5,6 +5,7 @@ import { ChevronDown, Radar, Store } from "lucide-react";
 import { Notice } from "@/components/ui/notice";
 import { StoreStep } from "@/features/auth/signup-steps";
 import type { StoreValues } from "@/lib/validations/store";
+import { callSafely, hardNavigate } from "@/features/auth/safe-action";
 import { selectStoreAction, setStoreSearchingAction, updateStoreAction, type SaveResult } from "./actions";
 
 /** Seletor da loja ativa (mesmo visual da demonstração), gravado em cookie no servidor. */
@@ -86,7 +87,12 @@ export function StoreEditForm({ storeId, defaultValues }: { storeId: string; def
       submitLabel="Salvar loja"
       pending={pending}
       error={result && !result.ok ? <Notice tone="warning" title="Não foi possível salvar">{result.message}</Notice> : null}
-      onNext={(values) => startTransition(async () => { setResult(null); setResult(await updateStoreAction(storeId, values)); })}
+      onNext={(values) => startTransition(async () => {
+        setResult(null);
+        const res = await callSafely(() => updateStoreAction(storeId, values));
+        if (res.ok && res.redirectTo) { hardNavigate(res.redirectTo); return; }
+        setResult(res);
+      })}
     />
   );
 }

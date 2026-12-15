@@ -35,6 +35,9 @@ function authErrorMessage(code: string | undefined, fallback = genericError) {
       return "A nova senha precisa ser diferente da atual.";
     case "signup_disabled":
       return "Novos cadastros estão temporariamente desativados.";
+    case "user_already_exists":
+    case "email_exists":
+      return "Já existe uma conta com este e-mail. Entre com sua senha ou use “Esqueci minha senha”.";
     case "email_address_invalid":
       return "Este endereço de e-mail não pode ser usado. Confira o e-mail ou use outro.";
     case "email_address_not_authorized":
@@ -66,7 +69,7 @@ function callbackOrLog(scope: string, next: string) {
 
 /** Erros esperados no cadastro (validação/limite do Auth): não são falhas do sistema. */
 // Limite de envio e e-mail não autorizado são do PROJETO (SMTP), não do usuário: ficam no log.
-const expectedSignUpCodes = new Set(["weak_password", "over_request_rate_limit", "email_address_invalid"]);
+const expectedSignUpCodes = new Set(["weak_password", "over_request_rate_limit", "email_address_invalid", "user_already_exists", "email_exists"]);
 
 /**
  * Cria a conta no Supabase Auth. O gatilho `handle_new_user` cria `profiles` com o papel
@@ -75,21 +78,23 @@ const expectedSignUpCodes = new Set(["weak_password", "over_request_rate_limit",
  * ainda não confirmada o Supabase só reenvia o link. O perfil profissional/loja é criado
  * no primeiro acesso (`/bem-vindo`), para onde o painel sempre leva quem não concluiu.
  */
-export async function signUpAction(input: z.input<typeof signUpInput>): Promise<ActionResult> {
+/** `redirectTo` presente: o projeto não exige confirmação de e-mail e a sessão já foi aberta. */
+export type SignUpResult = { ok: true; redirectTo?: string } | { ok: false; message: string; code?: string };
+
+export async function signUpAction(input: z.input<typeof signUpInput>): Promise<SignUpResult> {
   const parsed = signUpInput.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Confira os dados do formulário." };
   const { role, account } = parsed.data;
 
   let stage = "siteUrl";
   try {
-    const emailRedirectTo = callbackOrLog("auth.signUp", DASHBOARD_ROUTER);
-    // Sem URL não há link de confirmação válido: não cria uma conta que não poderia ser ativada.
-    if (!emailRedirectTo) return { ok: false, code: "site_url_missing", message: unavailableError };
+    // Só é usado se o projeto exigir confirmação por e-mail; sem confirmação, nenhum e-mail sai.
+    const emailRedirectTo = callbackOrLog("auth.signUp", DASHBOARD_ROUTER) ?? undefined;
 
     stage = "client";
     const supabase = await createClient();
     stage = "signUp";
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email: account.email,
       password: account.password,
       options: {
@@ -105,8 +110,23 @@ export async function signUpAction(input: z.input<typeof signUpInput>): Promise<
       if (!expectedSignUpCodes.has(error.code ?? "")) logServerError("auth.signUp", error, { stage, role });
       return { ok: false, code: error.code, message: authErrorMessage(error.code) };
     }
+    if (data.session && data.user) {
+      // Confirmação de e-mail desativada no projeto: a sessão já está nos cookies desta
+      // resposta. Segue direto para o cadastro complementar (papel lido do banco).
+      stage = "resolveHome";
+      try {
+        return { ok: true, redirectTo: await resolveHomePath(supabase, data.user.id) };
+      } catch (err) {
+        logServerError("auth.signUp", err, { stage, role });
+        return { ok: true, redirectTo: DASHBOARD_ROUTER };
+      }
+    }
+    if (!emailRedirectTo) {
+      // Confirmação exigida e sem URL pública: o link do e-mail sairia quebrado.
+      logServerError("auth.signUp", new Error("Conta criada aguardando confirmação, mas sem URL pública para o link."), { stage: "siteUrl", role });
+    }
     // Com confirmação de e-mail ativa, o Supabase responde igual para e-mail novo ou já
-    // cadastrado (evita enumeração de contas). A tela sempre pede para checar o e-mail.
+    // cadastrado (evita enumeração de contas). A tela pede para checar o e-mail.
     return { ok: true };
   } catch (err) {
     logServerError("auth.signUp", err, { stage, role });

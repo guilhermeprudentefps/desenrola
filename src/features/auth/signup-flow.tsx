@@ -7,7 +7,7 @@ import { Notice } from "@/components/ui/notice";
 import type { AccountValues, ConsentValues } from "@/lib/validations/auth";
 import { JourneyProgress, NextSteps } from "@/features/onboarding/journey";
 import { resendConfirmationAction, signUpAction, type ActionResult } from "./actions";
-import { callSafely } from "./safe-action";
+import { callSafely, hardNavigate } from "./safe-action";
 import { AccountStep, ConsentStep } from "./signup-steps";
 
 type Role = "motoboy" | "lojista";
@@ -46,6 +46,11 @@ export function SignupFlow({ role }: { role: Role }) {
     setConsent(values);
     startTransition(async () => {
       const res = await callSafely(() => signUpAction({ role, account, consent: values }));
+      if (res.ok && res.redirectTo) {
+        // Projeto sem confirmação de e-mail: já está logado, segue para completar o perfil.
+        hardNavigate(res.redirectTo);
+        return;
+      }
       setResult(res);
       if (res.ok) window.scrollTo({ top: 0 });
     });

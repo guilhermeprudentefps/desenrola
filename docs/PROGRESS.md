@@ -853,3 +853,15 @@ Sintoma: "Não foi possível criar a conta. Não conseguimos falar com o servido
 **Testes** (servidor de produção local + DESENROLA-TESTE): build sem URL (antes da correção) → HTTP 500 reproduzido; build simulando o Netlify (`NETLIFY`, `CONTEXT`, `URL` só no build) → action 200; build sem nenhuma URL → 200 com mensagem clara e log; nova tentativa com o mesmo e-mail → mesma resposta, sem erro; e2e de login (anônimo) verde; typecheck, lint e build verdes.
 
 **Bloqueio externo (configuração do Supabase, não do código):** o DESENROLA-TESTE usa o SMTP padrão, que bateu o limite de envio (`over_email_send_rate_limit`, HTTP 429) e só entrega para membros da organização. Com isso, o cadastro com e-mail real não pôde ser concluído de ponta a ponta. Para usuários reais é preciso configurar SMTP próprio (Auth > SMTP) e incluir a URL do Netlify em Auth > URL Configuration (Site URL e Redirect URLs `https://<site>/auth/callback**`).
+
+## Cadastro sem confirmação de e-mail (2026-12-15)
+
+O DESENROLA-TESTE passou a não exigir confirmação de e-mail (`mailer_autoconfirm: true`, conferido pela API pública de settings). Com isso, o `signUp` já devolve uma sessão.
+
+- `signUpAction` detecta a sessão e devolve o destino (`/bem-vindo`, pelo papel no banco); o cliente navega direto, sem a tela "Confirme seu e-mail". O fluxo com confirmação continua funcionando se for reativado. A URL pública só é exigida nesse caso, e a falta dela é registrada.
+- E-mail já cadastrado (`user_already_exists`) mostra uma mensagem clara, sem duplicar a conta.
+- `saveCourierProfileAction`, `createStoreAction` e `updateStoreAction` deixaram de usar `redirect()` dentro da action: devolvem `redirectTo`, e o cliente faz navegação completa (mesmo motivo do login). As chamadas passam por `callSafely`.
+- O selo em `/bem-vindo` passou a dizer "Conta criada" (antes, "E-mail confirmado").
+- Os logs ignoram o aborto interno de `fetch()` ao fim da pré-renderização (Cache Components), que não é falha.
+
+**Testes** (servidor de produção local + DESENROLA-TESTE, sem mocks): `supabase/tests/signup-e2e.mjs`, 14/14 (cadastro → sessão → `/bem-vindo` → perfil profissional → páginas do motoboy → `/painel` → mesmo e-mail recusado → logout → bloqueio → login → `/motoboy`); `login-e2e.mjs` anônimo, 8/8; logs limpos; typecheck, lint e build verdes. Ficam no projeto usuários de teste "E2E Cadastro Motoboy" (`desenrola-e2e-motoboy-<timestamp>@mailinator.com`).

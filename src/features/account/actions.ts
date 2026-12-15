@@ -2,7 +2,6 @@
 
 import { refresh } from "next/cache";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getSession, type Profile } from "@/lib/auth/dal";
@@ -16,7 +15,8 @@ import { STORE_COOKIE } from "./constants";
  * Escrita de perfil e lojas. Sempre com a sessão do usuário (chave pública):
  * o RLS confere dono e papel no banco; a checagem de papel aqui só melhora a mensagem.
  */
-export type SaveResult = { ok: true } | { ok: false; message: string; storeId?: string };
+/** `redirectTo`: o cliente abre o destino com navegação completa (sem redirect() dentro da action). */
+export type SaveResult = { ok: true; redirectTo?: string } | { ok: false; message: string; storeId?: string };
 
 const genericError = "Não foi possível salvar agora. Tente novamente em instantes.";
 
@@ -66,7 +66,7 @@ export async function saveCourierProfileAction(input: z.input<typeof courierProf
     : await supabase.from("courier_private").insert({ user_id: profile.id, birth_date: v.birthDate });
   if (privError) { logDbError("gravar data de nascimento", privError); return { ok: false, message: genericError }; }
 
-  if (opts?.redirectTo === "/motoboy") redirect("/motoboy");
+  if (opts?.redirectTo === "/motoboy") return { ok: true, redirectTo: "/motoboy" };
   refresh();
   return { ok: true };
 }
@@ -172,7 +172,7 @@ export async function createStoreAction(input: z.input<typeof storeInput>, opts?
     }
   }
 
-  redirect(opts?.redirectTo === "/lojista" ? "/lojista" : "/lojista/lojas");
+  return { ok: true, redirectTo: opts?.redirectTo === "/lojista" ? "/lojista" : "/lojista/lojas" };
 }
 
 // ------------------------------------------------------------------ Lojas
@@ -220,7 +220,7 @@ export async function updateStoreAction(storeId: string, input: z.input<typeof s
   if (privError?.code === "23505") return { ok: false, message: "Este CNPJ já está cadastrado em outra loja. Os demais dados foram salvos." };
   if (privError) { logDbError("editar dados privados", privError); return { ok: false, message: genericError }; }
 
-  redirect("/lojista/lojas");
+  return { ok: true, redirectTo: "/lojista/lojas" };
 }
 
 /** "Procurando motoboys" da loja (aviso público; só aparece com a loja visível). */
