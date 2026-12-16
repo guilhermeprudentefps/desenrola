@@ -8,8 +8,8 @@ import { useLojistaDemo } from "./lojista-demo-context";
 /** Publicação na DEMONSTRAÇÃO (estado local; nada é enviado). */
 export function OpportunityForm() {
   const router = useRouter();
-  const { currentStore, hasPaidAccess, publish } = useLojistaDemo();
-  if (!hasPaidAccess(currentStore.id)) return <BillingGate storeName={currentStore.name} action="publicar oportunidades" />;
+  const { stores, currentStore, hasPaidAccess, publish } = useLojistaDemo();
+  if (!hasPaidAccess(currentStore.id)) return <BillingGate storeName={currentStore.name} action="publicar oportunidades" storeCount={stores.length} />;
   return (
     <OpportunityEditor
       // `key` reinicia o formulário quando a loja ativa muda (região padrão = região da loja).

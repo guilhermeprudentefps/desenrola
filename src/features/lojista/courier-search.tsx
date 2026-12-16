@@ -16,13 +16,13 @@ import { useLojistaDemo } from "./lojista-demo-context";
 
 /** Busca de motoboys por região (espelha `search_couriers`: exige acesso pago; sem telefone na lista). */
 export function CourierSearch() {
-  const { currentStore, viewerHasPaidAccess } = useLojistaDemo();
+  const { stores, currentStore, viewerHasPaidAccess } = useLojistaDemo();
   const [city, setCity] = useState(currentStore.city);
   const [neighborhood, setNeighborhood] = useState("");
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [selected, setSelected] = useState<DemoCourierCard | null>(null);
 
-  if (!viewerHasPaidAccess) return <BillingGate action="buscar motoboys" />;
+  if (!viewerHasPaidAccess) return <BillingGate action="buscar motoboys" storeCount={stores.length} />;
 
   const results = demoCouriers.filter((c) =>
     c.state === currentStore.state

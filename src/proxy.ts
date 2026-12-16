@@ -42,7 +42,9 @@ export async function proxy(request: NextRequest) {
   const hintedRole = (claims.user_metadata as { role?: unknown } | undefined)?.role;
   if (hintedRole === "motoboy" || hintedRole === "lojista") {
     const other = hintedRole === "motoboy" ? roleHome.lojista : roleHome.motoboy;
-    if (matchesPrefix(pathname, [other])) return redirectTo(activeSessionUrl(wantedRoleFromPath(pathname)));
+    // Motoboy e lojista nunca abrem a área administrativa: sai já aqui, antes de qualquer
+    // renderização. A garantia continua sendo o gate do servidor em /admin (papel do banco).
+    if (matchesPrefix(pathname, [other, roleHome.admin])) return redirectTo(activeSessionUrl(wantedRoleFromPath(pathname)));
   }
 
   return response;

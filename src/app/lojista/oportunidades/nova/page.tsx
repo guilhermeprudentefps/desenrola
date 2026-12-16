@@ -16,7 +16,7 @@ const money = (v: number | null) => (v === null ? "" : Number(v).toFixed(2).repl
 
 export default async function Page({ searchParams }: PageProps<"/lojista/oportunidades/nova">) {
   await requireRole("lojista");
-  const { current: store } = await getCurrentStore();
+  const { stores, current: store } = await getCurrentStore();
   if (!store) redirect(ONBOARDING_ROUTE);
 
   const republicar = (await searchParams).republicar;
@@ -44,7 +44,7 @@ export default async function Page({ searchParams }: PageProps<"/lojista/oportun
       {store.paid ? (
         <PublishOpportunityForm key={store.id} storeId={store.id} storeName={store.name} defaultValues={defaults} republishedFrom={sourceOk ? source.id : undefined} />
       ) : (
-        <BillingGate storeName={store.name} action="publicar oportunidades" storesHref="/lojista/lojas" />
+        <BillingGate storeName={store.name} action="publicar oportunidades" storeCount={stores.length} storesHref="/lojista/lojas" />
       )}
     </>
   );

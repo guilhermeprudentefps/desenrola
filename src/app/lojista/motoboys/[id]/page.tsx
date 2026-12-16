@@ -36,7 +36,7 @@ export default async function Page({ params, searchParams }: PageProps<"/lojista
       <div className="flex flex-col gap-6">
         {backLink}
         <PageHeader title="Perfil do motoboy" />
-        <BillingGate action="ver perfis e solicitar contato" storesHref="/lojista/lojas" />
+        <BillingGate action="ver perfis e solicitar contato" storeCount={stores.length} storesHref="/lojista/lojas" />
       </div>
     );
   }

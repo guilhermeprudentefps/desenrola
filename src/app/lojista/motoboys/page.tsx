@@ -28,7 +28,7 @@ export default async function Page({ searchParams }: PageProps<"/lojista/motoboy
     return (
       <>
         <PageHeader title="Buscar motoboys" description="Motoboys por cidade e bairro, com disponibilidade em tempo real." />
-        <BillingGate action="buscar motoboys" storesHref="/lojista/lojas" />
+        <BillingGate action="buscar motoboys" storeCount={stores.length} storesHref="/lojista/lojas" />
       </>
     );
   }
