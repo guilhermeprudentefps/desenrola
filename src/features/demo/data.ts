@@ -92,6 +92,9 @@ export type DemoStore = {
   /** Assinatura POR LOJA nesta demonstração. `null` = loja sem cobertura (sem acesso pago e oculta). */
   billing: { plan: "mensal" | "anual"; status: "ativa"; periodEndLabel: string } | null;
   interestedCount: number;
+  /** Contatos digitados na própria demonstração (ficam só na memória do navegador). */
+  phone?: string;
+  whatsapp?: string;
 };
 
 export const demoMerchant = { fullName: "Mariana Demo" };
@@ -168,3 +171,38 @@ export const demoCouriers: DemoCourierCard[] = [
 
 /** Bairros presentes nos dados demonstrativos (para filtros). */
 export const demoNeighborhoods = ["Butantã", "Lapa", "Perdizes", "Pinheiros", "Vila Madalena"];
+
+// ------------------------------------------------------------------ Área do lojista (redesign)
+
+/** Fila de interesse (espelha `interests`): da LOJA, sem prioridade; `sourceOpportunityId` = vaga de origem. */
+export type DemoInterest = { id: string; storeId: string; courierId: string; sourceOpportunityId: string | null; enteredLabel: string };
+
+export const demoInterests: DemoInterest[] = [
+  { id: "demo-i-1", storeId: "demo-store-1", courierId: "demo-c-1", sourceOpportunityId: "demo-sop-1", enteredLabel: "há 25 min" },
+  { id: "demo-i-2", storeId: "demo-store-1", courierId: "demo-c-2", sourceOpportunityId: "demo-sop-1", enteredLabel: "há 2 horas" },
+  { id: "demo-i-3", storeId: "demo-store-1", courierId: "demo-c-7", sourceOpportunityId: "demo-sop-2", enteredLabel: "ontem" },
+  { id: "demo-i-4", storeId: "demo-store-1", courierId: "demo-c-4", sourceOpportunityId: null, enteredLabel: "há 3 dias" },
+];
+
+/** Pedido de contato (espelha `contact_events`): registra que a conversa começou, não é contratação. */
+export type DemoContact = { id: string; storeId: string; courierId: string; channel: "whatsapp" | "telefone"; origin: "busca" | "fila_interesse" | "perfil"; whenLabel: string };
+
+export const demoContacts: DemoContact[] = [
+  { id: "demo-ct-1", storeId: "demo-store-1", courierId: "demo-c-2", channel: "whatsapp", origin: "fila_interesse", whenLabel: "ontem, 19:40" },
+  { id: "demo-ct-2", storeId: "demo-store-1", courierId: "demo-c-4", channel: "telefone", origin: "busca", whenLabel: "há 4 dias" },
+];
+
+export type DemoNotification = { id: string; storeId: string | null; title: string; body: string; whenLabel: string; href: string; read: boolean };
+
+export const demoNotifications: DemoNotification[] = [
+  { id: "demo-n-1", storeId: "demo-store-1", title: "Novo interessado", body: "Rafael D. entrou na fila de “Ter. a dom., 18h às 23h”.", whenLabel: "há 25 min", href: "/interessados", read: false },
+  { id: "demo-n-2", storeId: "demo-store-1", title: "Novo interessado", body: "Juliana T. entrou na fila de “Ter. a dom., 18h às 23h”.", whenLabel: "há 2 horas", href: "/interessados", read: false },
+  { id: "demo-n-3", storeId: "demo-store-2", title: "Loja oculta para motoboys", body: "Açaí da Praça (demo) está sem assinatura e não aparece nas buscas.", whenLabel: "ontem", href: "/assinatura", read: false },
+  { id: "demo-n-4", storeId: "demo-store-1", title: "Assinatura renovada", body: "Plano mensal de Forno da Vila (demo) renovado. Exemplo fictício: nenhuma cobrança acontece na demonstração.", whenLabel: "há 12 dias", href: "/assinatura", read: true },
+];
+
+/** Planos aprovados (mesmos valores da área real): mesmas funcionalidades, muda a forma de pagamento. */
+export const demoPlans = [
+  { code: "mensal", name: "Mensal", price: 59.99, months: 1 },
+  { code: "anual", name: "Anual", price: 480, months: 12 },
+] as const;

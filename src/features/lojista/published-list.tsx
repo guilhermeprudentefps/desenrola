@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Ban, Megaphone, Repeat } from "lucide-react";
+import { Ban, Megaphone, Pencil, Repeat } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Notice } from "@/components/ui/notice";
@@ -13,7 +13,8 @@ import { useLojistaDemo } from "./lojista-demo-context";
 
 type Filter = "todas" | OpportunityStatus;
 
-export function PublishedList() {
+/** Lista de oportunidades da loja fictícia ativa (demonstração): publicar, editar, encerrar e republicar. */
+export function PublishedList({ editedId }: { editedId?: string | null }) {
   const { currentStore, opportunities, hasPaidAccess, close, republish, lastPublishedId } = useLojistaDemo();
   const [filter, setFilter] = useState<Filter>("todas");
   const [closing, setClosing] = useState<Opportunity | null>(null);
@@ -23,12 +24,18 @@ export function PublishedList() {
   const count = (s: OpportunityStatus) => mine.filter((o) => o.status === s).length;
   const list = mine.filter((o) => filter === "todas" || o.status === filter);
   const highlighted = mine.find((o) => o.id === lastPublishedId);
+  const edited = editedId ? mine.find((o) => o.id === editedId) : undefined;
 
   return (
     <>
-      {highlighted && (
+      {highlighted && !edited && (
         <Notice tone="success" title={highlighted.republishedFrom ? "Oportunidade republicada" : "Oportunidade publicada"} className="mb-6">
           Ela aparece em destaque abaixo. Publicada só nesta demonstração; nada foi enviado ao servidor.
+        </Notice>
+      )}
+      {edited && (
+        <Notice tone="success" title="Alterações salvas" className="mb-6">
+          “{edited.shift}” foi atualizada só nesta demonstração; nada foi enviado ao servidor.
         </Notice>
       )}
       {!paid && (
@@ -58,7 +65,7 @@ export function PublishedList() {
             icon={Megaphone}
             title={mine.length === 0 ? "Nenhuma oportunidade publicada" : "Nada com este status"}
             description={mine.length === 0 ? "Publique a primeira oportunidade desta loja para motoboys da região." : "Troque o filtro para ver as demais."}
-            action={paid && mine.length === 0 ? <ButtonLink href="/demo/lojista/oportunidades/nova" size="sm">Publicar oportunidade</ButtonLink> : undefined}
+            action={paid && mine.length === 0 ? <ButtonLink href="/demo/lojista/oportunidades/nova" size="sm">Criar oportunidade</ButtonLink> : undefined}
           />
         </div>
       ) : (
@@ -72,7 +79,10 @@ export function PublishedList() {
                   highlight={o.id === lastPublishedId}
                   footer={
                     o.status === "aberta" ? (
-                      <Button size="sm" variant="outline" onClick={() => setClosing(o)}><Ban className="size-4" aria-hidden /> Encerrar</Button>
+                      <span className="flex flex-wrap gap-2">
+                        {paid && <ButtonLink size="sm" variant="secondary" href={`/demo/lojista/oportunidades/editar?id=${o.id}`}><Pencil className="size-4" aria-hidden /> Editar</ButtonLink>}
+                        <Button size="sm" variant="outline" onClick={() => setClosing(o)}><Ban className="size-4" aria-hidden /> Encerrar</Button>
+                      </span>
                     ) : (
                       <Button
                         size="sm"

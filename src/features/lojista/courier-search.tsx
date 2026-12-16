@@ -79,12 +79,12 @@ export function CourierSearch() {
         </ul>
       )}
 
-      {selected && <CourierDialog courier={selected} onClose={() => setSelected(null)} />}
+      {selected && <CourierDialog courier={selected} origin="busca" onClose={() => setSelected(null)} />}
     </>
   );
 }
 
-function ChannelIcons({ courier: c }: { courier: DemoCourierCard }) {
+export function ChannelIcons({ courier: c }: { courier: DemoCourierCard }) {
   if (!c.hasWhatsapp && !c.hasPhone) return <span className="text-xs text-muted">Sem canal publicado</span>;
   return (
     <span className="flex flex-wrap gap-1.5">
@@ -94,9 +94,12 @@ function ChannelIcons({ courier: c }: { courier: DemoCourierCard }) {
   );
 }
 
-function CourierDialog({ courier: c, onClose }: { courier: DemoCourierCard; onClose: () => void }) {
-  const [asked, setAsked] = useState(false);
+/** Perfil do motoboy fictício. "Solicitar contato" registra o pedido no histórico desta demonstração. */
+export function CourierDialog({ courier: c, origin, onClose }: { courier: DemoCourierCard; origin: "busca" | "fila_interesse"; onClose: () => void }) {
+  const { requestContact } = useLojistaDemo();
+  const [asked, setAsked] = useState<"whatsapp" | "telefone" | null>(null);
   const hasChannel = c.hasWhatsapp || c.hasPhone;
+  const ask = (channel: "whatsapp" | "telefone") => { if (requestContact(c.id, channel, origin)) setAsked(channel); };
   return (
     <Dialog
       open
@@ -104,7 +107,10 @@ function CourierDialog({ courier: c, onClose }: { courier: DemoCourierCard; onCl
       title={c.displayName}
       description={`${c.age} anos · ${c.neighborhood}, ${c.city}/${c.state}`}
       footer={hasChannel ? (
-        <Button onClick={() => setAsked(true)} disabled={asked}><MessageCircle className="size-4" aria-hidden /> Solicitar contato</Button>
+        <>
+          {c.hasWhatsapp && <Button onClick={() => ask("whatsapp")} disabled={asked !== null}><MessageCircle className="size-4" aria-hidden /> Solicitar WhatsApp</Button>}
+          {c.hasPhone && <Button variant={c.hasWhatsapp ? "secondary" : "primary"} onClick={() => ask("telefone")} disabled={asked !== null}><Phone className="size-4" aria-hidden /> Solicitar telefone</Button>}
+        </>
       ) : (
         <Button variant="ghost" onClick={onClose}>Fechar</Button>
       )}
@@ -130,7 +136,7 @@ function CourierDialog({ courier: c, onClose }: { courier: DemoCourierCard; onCl
         {asked ? (
           <p className="flex gap-2 rounded-2xl bg-ice p-4 text-sm text-ink/80">
             <Info className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
-            Na versão com login, o número é entregue pelo servidor só pelos canais que o motoboy autorizou, e o contato é registrado. Esta demonstração não tem números reais.
+            Pedido registrado em “Histórico e contatos” desta demonstração. Na versão com login, o número é entregue pelo servidor só pelos canais que o motoboy autorizou. Esta demonstração não tem números reais e nenhum contato é feito.
           </p>
         ) : (
           !hasChannel && <p className="rounded-2xl bg-ice p-4 text-sm text-ink/80">Este motoboy ainda não publicou nenhum canal de contato.</p>

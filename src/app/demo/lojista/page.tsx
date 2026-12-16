@@ -1,14 +1,8 @@
 import type { Metadata } from "next";
-import { DemoNotice } from "@/features/demo/demo-notice";
-import { LojistaDashboard } from "@/features/lojista/lojista-dashboard";
+import { DemoHome } from "@/features/lojista/demo/demo-home";
 
-export const metadata: Metadata = { title: "Início — Lojista" };
+export const metadata: Metadata = { title: "Início — Demonstração" };
 
 export default function Page() {
-  return (
-    <>
-      <DemoNotice />
-      <LojistaDashboard />
-    </>
-  );
+  return <DemoHome />;
 }

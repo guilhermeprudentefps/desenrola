@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Suspense, createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Menu, Megaphone, X } from "lucide-react";
 import { Logo, LogoMark } from "@/components/shared/logo";
 import { SignOutButton } from "@/features/auth/sign-out-button";
@@ -20,7 +20,28 @@ type Slots = {
   /** Nome e e-mail da conta. */
   account: ReactNode;
   children: ReactNode;
+  /**
+   * Raiz dos links. Padrão: a área real (`/lojista`). A demonstração pública usa `/demo/lojista`
+   * com a mesma casca; os itens do menu são os mesmos, só o prefixo muda.
+   */
+  root?: string;
+  /** Selo ao lado do logo (padrão: "Lojista"). */
+  tag?: ReactNode;
+  /** Ação abaixo da conta (padrão: sair da sessão). */
+  footer?: ReactNode;
+  /** Faixa fixa acima do conteúdo de todas as telas (ex.: aviso de demonstração). */
+  notice?: ReactNode;
 };
+
+/** Prefixo das rotas da casca. Itens e regras de destaque são definidos em `/lojista/...`. */
+const RootContext = createContext(LOJISTA_ROOT);
+const withRoot = (root: string, href: string) => (root === LOJISTA_ROOT ? href : `${root}${href.slice(LOJISTA_ROOT.length)}`);
+const fromRoot = (root: string, pathname: string) =>
+  root !== LOJISTA_ROOT && (pathname === root || pathname.startsWith(`${root}/`)) ? `${LOJISTA_ROOT}${pathname.slice(root.length)}` : pathname;
+function useRootedPath() {
+  const root = useContext(RootContext);
+  return fromRoot(root, usePathname());
+}
 
 /**
  * Casca da área REAL do lojista: painel de gestão claro, com navegação agrupada por tarefa.
@@ -28,17 +49,19 @@ type Slots = {
  * O destaque da rota usa usePathname atrás de <Suspense> (o fallback é o mesmo menu sem destaque),
  * para que rotas dinâmicas mantenham a casca pré-renderizada.
  */
-export function LojistaShell({ store, bell, account, children }: Slots) {
+export function LojistaShell({ store, bell, account, children, root = LOJISTA_ROOT, tag, footer, notice }: Slots) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const exit = footer ?? <SignOutButton className="mt-2 text-muted hover:text-ink" />;
 
   return (
+    <RootContext.Provider value={root}>
     <div className="flex min-h-dvh flex-1 bg-ice">
       <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 flex-col border-r border-line bg-white lg:flex">
         <div className="flex h-16 items-center border-b border-line px-6">
-          <Link href={LOJISTA_ROOT} aria-label="Desenrola — painel do lojista" className="flex items-center gap-2">
+          <Link href={root} aria-label="Desenrola — painel do lojista" className="flex items-center gap-2">
             <Logo />
           </Link>
-          <span className="ml-auto rounded-full bg-ink px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-wide text-white">Lojista</span>
+          {tag ?? <span className="ml-auto rounded-full bg-ink px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-wide text-white">Lojista</span>}
         </div>
         <div className="border-b border-line px-4 py-4">
           <p className="mb-2 px-1 text-[0.7rem] font-semibold uppercase tracking-wider text-muted">Loja ativa</p>
@@ -51,7 +74,7 @@ export function LojistaShell({ store, bell, account, children }: Slots) {
         </nav>
         <div className="border-t border-line px-5 py-4">
           {account}
-          <SignOutButton className="mt-2 text-muted hover:text-ink" />
+          {exit}
         </div>
       </aside>
 
@@ -59,7 +82,7 @@ export function LojistaShell({ store, bell, account, children }: Slots) {
         <header className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
           <OfflineBanner />
           <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
-            <Link href={LOJISTA_ROOT} aria-label="Início do painel" className="lg:hidden"><LogoMark className="size-9" /></Link>
+            <Link href={root} aria-label="Início do painel" className="lg:hidden"><LogoMark className="size-9" /></Link>
             <div className="min-w-0 flex-1">
               <Suspense fallback={<p className="truncate text-sm font-semibold lg:text-base">Painel do lojista</p>}>
                 <SectionTitle />
@@ -67,7 +90,7 @@ export function LojistaShell({ store, bell, account, children }: Slots) {
             </div>
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               <Link
-                href="/lojista/oportunidades/nova"
+                href={withRoot(root, "/lojista/oportunidades/nova")}
                 className="hidden items-center gap-2 rounded-control bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-brand transition-colors hover:bg-brand-600 sm:inline-flex"
               >
                 <Megaphone className="size-4" aria-hidden /> Criar oportunidade
@@ -88,6 +111,7 @@ export function LojistaShell({ store, bell, account, children }: Slots) {
         </header>
 
         <main id="conteudo" className="mx-auto w-full max-w-7xl flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
+          {notice}
           {children}
         </main>
 
@@ -101,19 +125,20 @@ export function LojistaShell({ store, bell, account, children }: Slots) {
       </div>
 
       {menuOpen && (
-        <MobileMenu onClose={() => setMenuOpen(false)} store={store} account={account} />
+        <MobileMenu onClose={() => setMenuOpen(false)} store={store} account={account} exit={exit} />
       )}
     </div>
+    </RootContext.Provider>
   );
 }
 
 function SectionTitle() {
-  const pathname = usePathname();
+  const pathname = useRootedPath();
   return <p className="truncate text-sm font-semibold lg:text-base">{lojistaSectionLabel(pathname)}</p>;
 }
 
 function ActiveGroupedNav({ onNavigate }: { onNavigate?: () => void }) {
-  const pathname = usePathname();
+  const pathname = useRootedPath();
   return <GroupedNav active={activeLojistaHref(pathname)} onNavigate={onNavigate} />;
 }
 
@@ -136,9 +161,10 @@ function GroupedNav({ active, onNavigate }: { active: string | null; onNavigate?
 
 function SideLink({ item, active, onNavigate }: { item: LojistaNavItem; active: boolean; onNavigate?: () => void }) {
   const Icon = item.icon;
+  const root = useContext(RootContext);
   return (
     <Link
-      href={item.href}
+      href={withRoot(root, item.href)}
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
@@ -154,7 +180,7 @@ function SideLink({ item, active, onNavigate }: { item: LojistaNavItem; active: 
 }
 
 function ActiveBottomItems({ onMenu }: { onMenu: () => void }) {
-  const pathname = usePathname();
+  const pathname = useRootedPath();
   return <BottomItems active={activeLojistaHref(pathname)} onMenu={onMenu} />;
 }
 
@@ -166,6 +192,7 @@ const bottomLabels: Record<string, string> = {
 };
 
 function BottomItems({ active, onMenu }: { active: string | null; onMenu: () => void }) {
+  const root = useContext(RootContext);
   const items = lojistaNavItems.filter((i) => i.mobile);
   const inMenu = active !== null && !items.some((i) => i.href === active);
   const base = "relative flex flex-1 flex-col items-center gap-1 py-2 text-[0.68rem] font-medium transition-colors";
@@ -175,7 +202,7 @@ function BottomItems({ active, onMenu }: { active: string | null; onMenu: () => 
         const Icon = item.icon;
         const on = active === item.href;
         return (
-          <Link key={item.href} href={item.href} aria-current={on ? "page" : undefined} className={cn(base, on ? "text-brand-700" : "text-ink/60 hover:text-ink")}>
+          <Link key={item.href} href={withRoot(root, item.href)} aria-current={on ? "page" : undefined} className={cn(base, on ? "text-brand-700" : "text-ink/60 hover:text-ink")}>
             {on && <span aria-hidden className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-brand" />}
             <Icon className="size-5" aria-hidden />
             <span className="max-w-full truncate px-0.5">{bottomLabels[item.href] ?? item.label}</span>
@@ -191,7 +218,7 @@ function BottomItems({ active, onMenu }: { active: string | null; onMenu: () => 
   );
 }
 
-function MobileMenu({ onClose, store, account }: { onClose: () => void; store: ReactNode; account: ReactNode }) {
+function MobileMenu({ onClose, store, account, exit }: { onClose: () => void; store: ReactNode; account: ReactNode; exit: ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", onKey);
@@ -223,7 +250,7 @@ function MobileMenu({ onClose, store, account }: { onClose: () => void; store: R
           </nav>
           <div className="safe-bottom border-t border-line px-5 py-4">
             {account}
-            <SignOutButton className="mt-2 text-muted hover:text-ink" />
+            {exit}
           </div>
         </div>
       </div>
