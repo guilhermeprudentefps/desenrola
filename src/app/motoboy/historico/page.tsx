@@ -20,13 +20,13 @@ export default async function Page() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Histórico de oportunidades" description="Vagas em que você demonstrou interesse ou de que foi avisado. O status mostrado é o atual." />
+      <PageHeader title="Histórico de oportunidades" description="Oportunidades em que você demonstrou interesse ou de que foi avisado. O status mostrado é o atual." />
       {rows.length === 0 ? (
         <div className="rounded-card border border-line bg-white">
           <EmptyState
             icon={History}
             title="Nenhuma oportunidade no histórico"
-            description="Quando você demonstrar interesse numa vaga ou for avisado de uma nova, ela aparece aqui."
+            description="Quando você demonstrar interesse numa oportunidade ou for avisado de uma nova, ela aparece aqui."
             action={<ButtonLink href="/motoboy/oportunidades" size="sm">Ver oportunidades</ButtonLink>}
           />
         </div>
@@ -54,7 +54,7 @@ export default async function Page() {
       )}
       {hidden > 0 && (
         <p className="text-xs text-muted">
-          {hidden} {hidden === 1 ? "vaga não aparece" : "vagas não aparecem"} porque a loja não está mais visível na plataforma.
+          {hidden} {hidden === 1 ? "oportunidade não aparece" : "oportunidades não aparecem"} porque a loja não está mais visível na plataforma.
         </p>
       )}
     </div>

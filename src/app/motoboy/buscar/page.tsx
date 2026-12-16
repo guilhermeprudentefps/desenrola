@@ -80,7 +80,7 @@ export default async function Page({ searchParams }: PageProps<"/motoboy/buscar"
 
   return (
     <>
-      <PageHeader title="Buscar lojas" description="Encontre estabelecimentos da sua região e veja quem está procurando motoboys." />
+      <PageHeader title="Buscar lojas" description="Encontre lojas da sua região e veja quem está procurando motoboys." />
 
       <form role="search" method="get" className="mb-6 grid gap-3 rounded-card border border-line bg-white p-4 shadow-card sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto] lg:items-end">
         <InputField label="Cidade" name="cidade" defaultValue={city} placeholder="Ex.: Campinas" required />
@@ -120,7 +120,7 @@ export default async function Page({ searchParams }: PageProps<"/motoboy/buscar"
                       </div>
                     </div>
                     <div className="px-4 sm:px-5">
-                      {store.is_searching ? <Badge tone="success">Procurando motoboys</Badge> : <Badge>Sem vagas anunciadas</Badge>}
+                      {store.is_searching ? <Badge tone="success">Procurando motoboys</Badge> : <Badge>Sem oportunidades no momento</Badge>}
                       {store.description && <p className="mt-3 line-clamp-4 whitespace-pre-line text-sm leading-relaxed text-ink/75">{store.description}</p>}
                     </div>
                     {storePhotos.length > 0 && (

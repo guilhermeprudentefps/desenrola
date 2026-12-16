@@ -25,7 +25,7 @@ export default async function Page({ searchParams }: PageProps<"/lojista/oportun
     <>
       <PageHeader
         title="Oportunidades publicadas"
-        description="Vagas da loja ativa. Encerradas e expiradas não reabrem; republicar cria uma nova."
+        description="Oportunidades da loja ativa. Encerradas e expiradas não reabrem; republicar cria uma nova."
         action={store.paid ? <ButtonLink href="/lojista/oportunidades/nova"><Plus className="size-4" aria-hidden /> Nova oportunidade</ButtonLink> : undefined}
       />
       {highlighted && (

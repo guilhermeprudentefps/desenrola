@@ -3,7 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { logServerError } from "@/lib/observability/log";
-import { DASHBOARD_ROUTER, LOGIN_ROUTE, ONBOARDING_ROUTE, roleHome, type AppRole } from "./routes";
+import { DASHBOARD_ROUTER, LOGIN_ROUTE, ONBOARDING_ROUTE, activeSessionUrl, roleHome, type AppRole } from "./routes";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -122,7 +122,8 @@ export async function resolveHomePath(supabase: ServerClient, authUserId: string
  */
 export async function requireRole(role: AppRole) {
   const session = await requireProfile();
-  if (session.profile.role !== role) redirect(DASHBOARD_ROUTER);
+  // Área de outro perfil: o painel explica que cada conta tem um único perfil.
+  if (session.profile.role !== role) redirect(activeSessionUrl(role));
   if (role !== "admin") {
     const onboarding = await getOnboardingState(session.profile);
     if (!onboarding.complete) redirect(ONBOARDING_ROUTE);

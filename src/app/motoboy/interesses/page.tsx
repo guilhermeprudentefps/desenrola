@@ -20,7 +20,7 @@ export default async function Page() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Filas de interesse" description="Lojas em que você demonstrou interesse. Você é avisado quando elas publicam novas vagas." />
+      <PageHeader title="Filas de interesse" description="Lojas em que você demonstrou interesse. Você é avisado quando elas publicam novas oportunidades." />
       {active.length === 0 ? (
         <div className="rounded-card border border-line bg-white">
           <EmptyState

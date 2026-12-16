@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { LOGIN_ROUTE } from "@/lib/auth/routes";
+import { LOGIN_ROUTE, signOutDestinations } from "@/lib/auth/routes";
 import { logServerError, logServerWarning } from "@/lib/observability/log";
 
 /**
@@ -26,7 +26,17 @@ export async function POST(request: NextRequest) {
     logServerError("auth.signOut", err);
   }
 
-  const response = NextResponse.redirect(new URL(`${LOGIN_ROUTE}?aviso=saiu`, request.nextUrl.origin), 303);
+  // Destino opcional (ex.: "Sair e criar conta de motoboy"), só da lista fechada.
+  let next: string = LOGIN_ROUTE;
+  try {
+    const form = await request.formData();
+    const value = form.get("next");
+    if (typeof value === "string" && (signOutDestinations as readonly string[]).includes(value)) next = value;
+  } catch {
+    /* corpo ausente ou inválido: usa /entrar */
+  }
+  const target = next === LOGIN_ROUTE ? `${LOGIN_ROUTE}?aviso=saiu` : next;
+  const response = NextResponse.redirect(new URL(target, request.nextUrl.origin), 303);
   response.headers.set("Cache-Control", "private, no-store");
   // Garante a limpeza dos cookies de sessão mesmo se o Supabase não respondeu.
   for (const c of request.cookies.getAll()) {

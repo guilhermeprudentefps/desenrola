@@ -30,8 +30,8 @@ export async function NotificationsPage({ role, filter }: { role: "motoboy" | "l
       <PageHeader
         title="Notificações"
         description={role === "motoboy"
-          ? "Avisos de novas vagas das lojas em cuja fila você está. Notificações no celular (push) chegam numa próxima fase."
-          : "Avisos internos da sua conta. Notificações no celular (push) chegam numa próxima fase."}
+          ? "Avisos de novas oportunidades das lojas em cuja fila você está. Em breve, os avisos também chegarão como notificação no celular."
+          : "Avisos da sua conta. Em breve, eles também chegarão como notificação no celular."}
       />
       <nav aria-label="Filtrar notificações" className="mb-5 flex w-fit gap-1 rounded-full border border-line bg-white p-1 shadow-card">
         <Link href={base} className={tab(!unreadOnly)} aria-current={!unreadOnly ? "page" : undefined}>Todas</Link>

@@ -99,7 +99,7 @@ export function StoreOpportunityList({ opportunities, paid, highlightId, interes
           <EmptyState
             icon={Megaphone}
             title={opportunities.length === 0 ? "Nenhuma oportunidade publicada" : "Nada com este status"}
-            description={opportunities.length === 0 ? "Publique a primeira vaga desta loja para motoboys da região." : "Troque o filtro para ver as demais."}
+            description={opportunities.length === 0 ? "Publique a primeira oportunidade desta loja para motoboys da região." : "Troque o filtro para ver as demais."}
             action={paid && opportunities.length === 0 ? <ButtonLink href="/lojista/oportunidades/nova" size="sm">Publicar oportunidade</ButtonLink> : undefined}
           />
         </div>

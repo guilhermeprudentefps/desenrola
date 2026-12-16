@@ -51,3 +51,6 @@ supabase/.branches/
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Manifesto local do ambiente de demonstração (ids criados)
+supabase/demo/*.local.json

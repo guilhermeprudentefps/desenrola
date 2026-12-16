@@ -52,7 +52,7 @@ export default async function Page({ params }: PageProps<"/lojista/oportunidades
       {store.paid && (
         <Link href={`/lojista/interessados?vaga=${opportunity.id}`} className="flex w-fit items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold shadow-card hover:border-brand/50">
           <Users className="size-4 text-brand" aria-hidden />
-          {interested === 0 ? "Nenhum motoboy entrou na fila por esta vaga" : `${interested} ${interested === 1 ? "motoboy entrou" : "motoboys entraram"} na fila por esta vaga`}
+          {interested === 0 ? "Nenhum motoboy entrou na fila por esta oportunidade" : `${interested} ${interested === 1 ? "motoboy entrou" : "motoboys entraram"} na fila por esta vaga`}
         </Link>
       )}
 
@@ -79,7 +79,7 @@ export default async function Page({ params }: PageProps<"/lojista/oportunidades
         <Card className="flex flex-col gap-4">
           <div>
             <CardTitle className="flex items-center gap-2"><History className="size-5 text-brand" aria-hidden /> Histórico de alterações</CardTitle>
-            <CardDescription>Registrado pelo banco a cada edição ou mudança de status.</CardDescription>
+            <CardDescription>Registrado automaticamente a cada edição ou mudança de status.</CardDescription>
           </div>
           {revisions.length === 0 ? (
             <p className="text-sm text-muted">Nenhuma alteração desde a publicação.</p>

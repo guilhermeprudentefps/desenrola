@@ -26,7 +26,7 @@ export default async function Page({ searchParams }: PageProps<"/admin/assinatur
         {issues > 0
           ? `${alerts.conflitos ?? 0} conflito(s) de assinatura, ${alerts.pagamentosConflito ?? 0} de pagamento e ${alerts.revisao ?? 0} assinatura(s) marcadas para revisão. `
           : ""}
-        Resolver conflitos e alterar cobranças depende da integração de pagamentos, que segue pendente (DECISIONS, item 6).
+        Resolver conflitos e alterar cobranças ficará disponível quando a cobrança on-line for ativada.
       </Notice>
       <FilterBar>
         <FilterSelect name="status" label="Status" defaultValue={status} options={[["", "Todas"], ["ativa", "Ativa"], ["pendente", "Pendente"], ["inadimplente", "Inadimplente"], ["cancelada", "Cancelada"], ["expirada", "Expirada"]]} />

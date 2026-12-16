@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Pagamentos — Demonstração" };
 export default function Page() {
   return (
     <>
-      <PageHeader title="Planos e pagamentos" description="Acompanhe a situação da contratação no DESENROLA." />
+      <PageHeader title="Planos e pagamentos" description="Acompanhe a situação da contratação no Desenrola." />
       <DemoNotice>Esta página é demonstrativa e não acessa informações de cobrança.</DemoNotice>
       <Notice tone="warning" title="Pagamentos ainda não disponíveis">
         A contratação e a cobrança online ainda estão em preparação. Nenhum valor será cobrado nesta demonstração.

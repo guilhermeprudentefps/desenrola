@@ -81,7 +81,7 @@ export function SubscriptionOverview({ stores, currentStoreId, data }: { stores:
         <Card className="flex flex-col gap-4">
           <div>
             <CardTitle>Planos</CardTitle>
-            <CardDescription>Valores do catálogo oficial.</CardDescription>
+            <CardDescription>Valores atuais dos planos.</CardDescription>
           </div>
           {data.plans.length === 0 ? (
             <p className="text-sm text-muted">Catálogo de planos indisponível no momento.</p>
@@ -98,7 +98,7 @@ export function SubscriptionOverview({ stores, currentStoreId, data }: { stores:
           )}
           <p className="flex gap-2 rounded-control bg-ice p-3 text-sm text-ink/80">
             <CircleAlert className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
-            A contratação pelo aplicativo ainda não está disponível: a integração de pagamentos está em definição. Nenhuma cobrança é feita por aqui.
+            O checkout está indisponível no momento. Nenhuma cobrança é feita por aqui.
           </p>
         </Card>
       </div>
@@ -170,7 +170,7 @@ export function SubscriptionOverview({ stores, currentStoreId, data }: { stores:
         </Card>
       </div>
 
-      <p className="text-xs text-muted">Dúvidas sobre cobrança? Os dados acima vêm do registro oficial de assinaturas. <Link href="/lojista/lojas" className="font-semibold text-ink underline-offset-4 hover:underline">Gerenciar lojas</Link></p>
+      <p className="text-xs text-muted">Dúvidas sobre cobrança? Os dados acima são os registrados para as suas lojas. <Link href="/lojista/lojas" className="font-semibold text-ink underline-offset-4 hover:underline">Gerenciar lojas</Link></p>
     </div>
   );
 }

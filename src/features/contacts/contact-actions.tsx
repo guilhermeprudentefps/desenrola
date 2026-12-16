@@ -45,7 +45,7 @@ export function ContactActions({ courierId, courierName, hasWhatsapp, hasPhone, 
   }
 
   const firstName = courierName.split(" ")[0];
-  const greeting = (storeName: string) => `Olá, ${firstName}! Vi seu perfil no DESENROLA. Sou da ${storeName} e gostaria de conversar sobre uma vaga de entrega.`;
+  const greeting = (storeName: string) => `Olá, ${firstName}! Vi seu perfil no Desenrola. Sou da ${storeName} e gostaria de conversar sobre uma vaga de entrega.`;
   const size = compact ? "sm" : "md";
 
   return (

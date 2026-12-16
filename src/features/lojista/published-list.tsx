@@ -57,7 +57,7 @@ export function PublishedList() {
           <EmptyState
             icon={Megaphone}
             title={mine.length === 0 ? "Nenhuma oportunidade publicada" : "Nada com este status"}
-            description={mine.length === 0 ? "Publique a primeira vaga desta loja para motoboys da região." : "Troque o filtro para ver as demais."}
+            description={mine.length === 0 ? "Publique a primeira oportunidade desta loja para motoboys da região." : "Troque o filtro para ver as demais."}
             action={paid && mine.length === 0 ? <ButtonLink href="/demo/lojista/oportunidades/nova" size="sm">Publicar oportunidade</ButtonLink> : undefined}
           />
         </div>

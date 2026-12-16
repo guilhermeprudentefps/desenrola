@@ -96,7 +96,7 @@ export default async function Page({ params, searchParams }: PageProps<"/lojista
           <ContactActions courierId={c.user_id} courierName={c.display_name} hasWhatsapp={c.has_whatsapp} hasPhone={c.has_phone} context={fromQueue ? "fila_interesse" : "perfil"} />
           <p className="flex items-start gap-2 border-t border-line pt-3 text-xs text-muted">
             <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
-            O DESENROLA não intermedeia a contratação. Combine os detalhes diretamente com o motoboy.
+            O Desenrola não intermedeia a contratação. Combine os detalhes diretamente com o motoboy.
           </p>
         </Card>
       </div>

@@ -16,7 +16,7 @@ export default async function Page() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Contatos" description={`Motoboys que você contatou pelo DESENROLA em nome de ${store.name}.`} />
+      <PageHeader title="Contatos" description={`Motoboys que você contatou pelo Desenrola em nome de ${store.name}.`} />
       <Notice tone="info" title="Histórico deste aparelho">
         Todo pedido de contato fica registrado no servidor. Por enquanto, a lista abaixo mostra só os pedidos feitos neste aparelho;
         o histórico completo de todos os aparelhos depende de uma liberação ainda pendente. Números de telefone não são guardados aqui.

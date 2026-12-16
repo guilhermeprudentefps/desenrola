@@ -39,7 +39,7 @@ export function NotificationList({ groups, unreadTotal, unreadOnly, role }: { gr
           title={unreadOnly ? "Tudo em dia" : "Nenhuma notificação"}
           description={unreadOnly
             ? "Você não tem notificações não lidas."
-            : role === "motoboy" ? "Entre na fila de interesse de uma loja para ser avisado quando ela publicar novas vagas." : "Os avisos da sua conta aparecem aqui."}
+            : role === "motoboy" ? "Entre na fila de interesse de uma loja para ser avisado quando ela publicar novas oportunidades." : "Os avisos da sua conta aparecem aqui."}
         />
       </div>
     );

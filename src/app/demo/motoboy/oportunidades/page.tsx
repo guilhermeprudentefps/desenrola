@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Oportunidades — Motoboy" };
 export default function Page() {
   return (
     <>
-      <PageHeader title="Oportunidades" description="Vagas fixas e freelancer publicadas por lojas da sua região." />
+      <PageHeader title="Oportunidades" description="Oportunidades fixas e freelancer publicadas por lojas da sua região." />
       <DemoNotice />
       <OpportunityBrowser />
     </>

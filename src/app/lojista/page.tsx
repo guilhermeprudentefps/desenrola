@@ -39,7 +39,7 @@ export default async function Page() {
   const photos = await signCourierPhotos(latest.map((q) => q.card?.photo_path));
   const periodEnd = store.periodEnd ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeZone: "America/Sao_Paulo" }).format(new Date(store.periodEnd)) : null;
   const shortcuts: { href: string; label: string; hint: string; icon: LucideIcon; locked?: boolean }[] = [
-    { href: "/lojista/oportunidades/nova", label: "Publicar vaga", hint: "Nova oportunidade", icon: Megaphone, locked: !paid },
+    { href: "/lojista/oportunidades/nova", label: "Publicar oportunidade", hint: "Com a remuneração clara", icon: Megaphone, locked: !paid },
     { href: "/lojista/motoboys", label: "Buscar motoboys", hint: "Por cidade e bairro", icon: Search, locked: !paid },
     { href: "/lojista/interessados", label: "Interessados", hint: paid ? `${st.interested} na fila` : "Fila da loja", icon: Users, locked: !paid },
     { href: "/lojista/contatos", label: "Contatos", hint: "Histórico", icon: History },
@@ -77,7 +77,7 @@ export default async function Page() {
 
       {!paid && (
         <p className="rounded-2xl border border-brand/25 bg-brand-50 p-4 text-sm text-ink/80">
-          <strong className="text-ink">Esta loja está oculta para motoboys.</strong> Sem assinatura ativa ela não aparece nas buscas, não publica oportunidades e não recebe interessados. Encerrar oportunidades continua permitido. A contratação de planos chega com a integração de pagamentos.
+          <strong className="text-ink">Esta loja está oculta para motoboys.</strong> Sem assinatura ativa ela não aparece nas buscas, não publica oportunidades e não recebe interessados. Encerrar oportunidades continua permitido. O checkout está indisponível no momento; nenhuma cobrança é feita pelo aplicativo.
         </p>
       )}
 
@@ -115,7 +115,7 @@ export default async function Page() {
           {!paid ? (
             <p className="rounded-card border border-dashed border-ink/20 bg-white p-6 text-sm text-muted">A fila de interessados fica disponível com assinatura ativa.</p>
           ) : latest.length === 0 ? (
-            <p className="rounded-card border border-line bg-white p-6 text-sm text-muted">Ninguém na fila ainda. Publique uma vaga para atrair interessados.</p>
+            <p className="rounded-card border border-line bg-white p-6 text-sm text-muted">Ninguém na fila ainda. Publique uma oportunidade para atrair interessados.</p>
           ) : (
             <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {latest.map((q) => (

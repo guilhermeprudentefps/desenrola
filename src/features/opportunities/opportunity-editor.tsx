@@ -40,7 +40,7 @@ export function OpportunityEditor({ storeId, storeName, defaultValues, onSubmit,
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-6">
         <Card className="flex flex-col gap-5">
           <div>
-            <CardTitle>Vaga</CardTitle>
+            <CardTitle>Oportunidade</CardTitle>
             <CardDescription>Publicada por <strong className="text-ink">{storeName}</strong>.</CardDescription>
           </div>
           <fieldset>
@@ -101,7 +101,7 @@ export function OpportunityEditor({ storeId, storeName, defaultValues, onSubmit,
             status: "aberta", publishedLabel: "agora mesmo", republishedFrom: null, rootOpportunityId: null,
           }}
         />
-        {aside ?? <p className="text-xs text-muted">O prazo padrão de expiração ainda será definido. Por enquanto, você encerra a vaga quando ela for preenchida.</p>}
+        {aside ?? <p className="text-xs text-muted">O prazo padrão de expiração ainda será definido. Por enquanto, você encerra a oportunidade quando ela for preenchida.</p>}
       </aside>
     </div>
   );

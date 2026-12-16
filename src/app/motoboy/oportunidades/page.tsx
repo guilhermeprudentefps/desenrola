@@ -21,7 +21,7 @@ export default async function Page() {
 
   return (
     <>
-      <PageHeader title="Oportunidades" description={`Vagas abertas em ${courier.city}/${courier.state}. Para mudar a cidade, edite sua região no perfil.`} />
+      <PageHeader title="Oportunidades" description={`Oportunidades abertas em ${courier.city}/${courier.state}. Para mudar a cidade, edite sua região no perfil.`} />
       <LiveOpportunityBrowser opportunities={opportunities} queueStoreIds={queue} regionLabel={`${courier.city}/${courier.state}`} />
     </>
   );

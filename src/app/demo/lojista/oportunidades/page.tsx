@@ -12,7 +12,7 @@ export default function Page() {
     <>
       <PageHeader
         title="Oportunidades publicadas"
-        description="Vagas da loja ativa. Encerradas e expiradas não reabrem; republicar cria uma nova."
+        description="Oportunidades da loja ativa. Encerradas e expiradas não reabrem; republicar cria uma nova."
         action={<ButtonLink href="/demo/lojista/oportunidades/nova"><Plus className="size-4" aria-hidden /> Nova oportunidade</ButtonLink>}
       />
       <DemoNotice />

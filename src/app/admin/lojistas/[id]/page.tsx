@@ -32,7 +32,7 @@ export default async function Page({ params }: PageProps<"/admin/lojistas/[id]">
               ["Situação", <StatusPill key="s" status={profile.status} />], ["Atualizado em", fmtDate(profile.updated_at)],
             ]} />
           </Section>
-          <Section title="Assinaturas" description="Somente leitura. Pagamentos seguem pendentes de definição (DECISIONS, item 6).">
+          <Section title="Assinaturas" description="Somente leitura. A gestão de cobranças será liberada com a cobrança on-line.">
             <AdminTable
               rows={subs}
               rowKey={(s) => s.id}
@@ -47,7 +47,7 @@ export default async function Page({ params }: PageProps<"/admin/lojistas/[id]">
           </Section>
           <Notice tone="info" title="Estabelecimentos deste lojista">
             A ligação direta loja ↔ dono (<code>stores.owner_id</code>) não é liberada para leitura pelo navegador, nem para administradores.
-            Aqui aparecem só as lojas ligadas por assinatura. Ver DECISIONS (Fase 06A).
+            Aqui aparecem só as lojas ligadas a uma assinatura.
           </Notice>
         </div>
         <div className="flex flex-col gap-6">

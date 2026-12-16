@@ -17,7 +17,7 @@ export function BillingGate({ storeName, action, storesHref = "/demo/lojista/loj
         <ButtonLink href={storesHref.startsWith("/demo") ? "/#planos" : "/lojista/assinatura"} variant="primary" size="sm">Ver assinatura e planos</ButtonLink>
         <ButtonLink href={storesHref} variant="outline" size="sm">Trocar de loja</ButtonLink>
       </div>
-      <p className="text-xs text-muted">A contratação chega com a integração de pagamentos.</p>
+      <p className="text-xs text-muted">O checkout está indisponível no momento. Nenhuma cobrança é feita pelo aplicativo.</p>
     </div>
   );
 }

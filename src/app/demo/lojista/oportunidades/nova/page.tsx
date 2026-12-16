@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Publicar oportunidade — Lojista" }
 export default function Page() {
   return (
     <>
-      <PageHeader title="Publicar oportunidade" description="Motoboys da região veem a vaga com a remuneração informada." />
+      <PageHeader title="Publicar oportunidade" description="Motoboys da região veem a oportunidade com a remuneração informada." />
       <DemoNotice>A publicação vale só nesta sessão e não é enviada ao servidor.</DemoNotice>
       <OpportunityForm />
     </>

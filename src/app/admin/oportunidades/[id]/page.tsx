@@ -30,14 +30,14 @@ export default async function Page({ params }: PageProps<"/admin/oportunidades/[
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="flex flex-col gap-6">
-          <Section title="Dados da vaga">
+          <Section title="Dados da oportunidade">
             <DetailList items={[
               ["Estabelecimento", <RowLink key="l" href={`/admin/estabelecimentos/${opp.store_id}`}>{stores.get(opp.store_id) ?? "Loja"}</RowLink>],
               ["Modalidade", opp.modality === "fixo" ? "Fixo" : "Freelancer"], ["Turno", opp.shift],
               ["Região", `${opp.neighborhood}, ${opp.city}/${opp.state}`], ["Remuneração", opp.remuneration || "—"],
               ["Diária", fmtBRL(opp.pay_daily)], ["Valor por km", fmtBRL(opp.pay_per_km)],
               ["Prazo", fmtDate(opp.expires_at)], ["Encerrada em", fmtDate(opp.closed_at)],
-              ["Origem", opp.republished_from ? <RowLink key="o" href={`/admin/oportunidades/${opp.republished_from}`}>Republicação de outra vaga</RowLink> : "Publicação original"],
+              ["Origem", opp.republished_from ? <RowLink key="o" href={`/admin/oportunidades/${opp.republished_from}`}>Republicação de outra oportunidade</RowLink> : "Publicação original"],
               ["Descrição", opp.description || "—"],
             ]} />
           </Section>
@@ -62,7 +62,7 @@ export default async function Page({ params }: PageProps<"/admin/oportunidades/[
         <div className="flex flex-col gap-6">
           <Section title="Denúncias"><ReportsMini rows={reports} /></Section>
           <Notice tone="info" title="Encerrar ou ocultar pelo admin">
-            Ainda não disponível: o banco não tem função de moderação de vagas para administradores, e a política de moderação está pendente (DECISIONS, item 8).
+            Ainda não disponível: a moderação de oportunidades pela administração será liberada quando a política de moderação for definida.
             Por enquanto, trate pela denúncia ou suspenda a conta responsável.
           </Notice>
         </div>

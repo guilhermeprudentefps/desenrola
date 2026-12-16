@@ -865,3 +865,23 @@ O DESENROLA-TESTE passou a não exigir confirmação de e-mail (`mailer_autoconf
 - Os logs ignoram o aborto interno de `fetch()` ao fim da pré-renderização (Cache Components), que não é falha.
 
 **Testes** (servidor de produção local + DESENROLA-TESTE, sem mocks): `supabase/tests/signup-e2e.mjs`, 14/14 (cadastro → sessão → `/bem-vindo` → perfil profissional → páginas do motoboy → `/painel` → mesmo e-mail recusado → logout → bloqueio → login → `/motoboy`); `login-e2e.mjs` anônimo, 8/8; logs limpos; typecheck, lint e build verdes. Ficam no projeto usuários de teste "E2E Cadastro Motoboy" (`desenrola-e2e-motoboy-<timestamp>@mailinator.com`).
+
+## Etapa 2A — Estabilização técnica local (2026-12-15)
+
+Aplicadas localmente apenas as correções P2, P3, P4, P6, P7 e P8 da revisão técnica. Nenhuma migration foi aplicada e o mecanismo de acesso demo não foi executado ou alterado.
+
+- Conexão PostgreSQL da ferramenta demo agora exige validação TLS e hostname/SNI explícito; a CA própria do Supabase pode ser informada em `DESENROLA_DB_CA_FILE` (sem ela, vale a cadeia do Node e a conexão é recusada se não validar). `sslmode` da URL é ignorado para não sobrepor a verificação.
+- Seed agora cria/atualiza manifesto local atômico com checkpoints e IDs das contas (incluindo indicação de conta Auth reaproveitada); evita reutilizar perfil existente sem prefixo de demonstração e interrompe retomada se uma conta ou contato ficou com resultado incerto.
+- Cabeçalho e mensagens do modo `limpar` especificam que todas as concessões demo são removidas e a chave global desligada; indisponibilidade/procura são alteradas quando credenciais estão disponíveis. Contas, lojas, oportunidades, filas e contatos permanecem. O ajuste por conta usa login sem cadastro, pula (sem abortar) conta ausente ou sem identificação de demonstração e só altera lojas com o prefixo `[Demonstração] `.
+- A consulta `my_store_access()` distingue função/migration ausente (`PGRST202`/`42883`) de outras falhas. Função ausente (estado atual do DESENROLA-TESTE, migration demo não aplicada): vale a regra anterior, por assinatura ativa, pois não existe demonstração sem a migration. Outras falhas: registradas no log e exibidas como "Acesso não confirmado", sem inferir assinatura nem demonstração.
+- Aviso de política pendente foi restaurado no diálogo administrativo. Mensagens de billing informam indisponibilidade atual do checkout, sem prazo prometido.
+
+**Validação local (revisão de 2026-12-16):** `tsc --noEmit` ✅; `pnpm lint` ✅; `pnpm build` ✅; `node --check supabase/demo/demo.mjs` ✅; PGlite (`pglite-rls.test.mjs`, PGlite em pasta temporária fora do repositório, sem alterar dependências) com a migration demo: 417/0; sem a migration demo (estado aplicado no DESENROLA-TESTE): 396/0. Na primeira passada (2026-12-15) PGlite não estava disponível e o build falhou por rede (Google Fonts). Não foram executados seed, script demo, migration, SQL, acesso Supabase, deploy, commit ou push. Ver `docs/ETAPA-2A-RELATORIO.md`.
+
+## Etapa 2B — Consolidação local (2026-12-16)
+
+Commit local consolidando a Etapa 1 (separação de perfis, revisão de textos) e a Etapa 2A, **sem** o mecanismo de acesso de demonstração, que aguarda decisão (P1/P5):
+
+- Fora do commit, preservados só na cópia de trabalho: `supabase/migrations/20261215000100_demo_access.sql`, `supabase/demo/demo.mjs` e as partes de código que dependem deles — consulta `my_store_access()` e estado "Acesso não confirmado" (P6) em `getMyStores`, selo/prazo "Demonstração" no início e na assinatura do lojista, tipo da RPC em `database.types.ts` e os testes PGlite do acesso demo.
+- No commit, `getMyStores` continua com a regra anterior (indicação por assinatura ativa; a decisão real é do banco). Como a RPC não existe no commit, a falha permissiva descrita em P6 não existe nele; a correção de P6 entra junto com o mecanismo demo, se aprovado.
+- Entram as correções P7 e P8, a separação de sessão por perfil, a revisão de textos e a remoção do componente sem uso `area-placeholder.tsx`.

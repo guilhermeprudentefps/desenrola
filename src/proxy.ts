@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 import {
-  DASHBOARD_ROUTER, LOGIN_ROUTE, guestOnlyPrefixes, matchesPrefix, protectedPrefixes, roleHome,
+  LOGIN_ROUTE, activeSessionUrl, guestOnlyPrefixes, matchesPrefix, protectedPrefixes, roleHome, wantedRoleFromPath,
 } from "@/lib/auth/routes";
 
 /**
@@ -14,8 +14,9 @@ export async function proxy(request: NextRequest) {
 
   const redirectTo = (path: string, params?: Record<string, string>) => {
     const url = request.nextUrl.clone();
-    url.pathname = path;
-    url.search = "";
+    const target = new URL(path, url.origin);
+    url.pathname = target.pathname;
+    url.search = target.search;
     Object.entries(params ?? {}).forEach(([k, v]) => url.searchParams.set(k, v));
     const redirect = NextResponse.redirect(url);
     // Mantém os cookies de sessão renovados neste mesmo ciclo.
@@ -32,14 +33,16 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
-  if (matchesPrefix(pathname, guestOnlyPrefixes)) return redirectTo(DASHBOARD_ROUTER);
+  // Logado abrindo cadastro/login: o painel explica que a conta já está aberta (e com qual
+  // perfil) e oferece sair, em vez de levar em silêncio para a área do perfil atual.
+  if (matchesPrefix(pathname, guestOnlyPrefixes)) return redirectTo(activeSessionUrl(wantedRoleFromPath(pathname)));
 
   // Papel do metadata serve só para evitar uma ida desnecessária à página errada.
   // O metadata é editável pelo usuário: a DAL confere o papel real no banco.
   const hintedRole = (claims.user_metadata as { role?: unknown } | undefined)?.role;
   if (hintedRole === "motoboy" || hintedRole === "lojista") {
     const other = hintedRole === "motoboy" ? roleHome.lojista : roleHome.motoboy;
-    if (matchesPrefix(pathname, [other])) return redirectTo(DASHBOARD_ROUTER);
+    if (matchesPrefix(pathname, [other])) return redirectTo(activeSessionUrl(wantedRoleFromPath(pathname)));
   }
 
   return response;

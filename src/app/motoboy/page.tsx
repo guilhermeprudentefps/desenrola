@@ -86,7 +86,7 @@ export default async function Page() {
               <Link href="/motoboy/notificacoes" className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:text-brand-700">Central <ArrowRight className="size-4" aria-hidden /></Link>
             </div>
             {recent.length === 0 ? (
-              <p className="rounded-card border border-line bg-white p-5 text-sm text-muted">Nenhum aviso ainda. Entre na fila de uma loja para ser avisado das novas vagas dela.</p>
+              <p className="rounded-card border border-line bg-white p-5 text-sm text-muted">Nenhum aviso ainda. Entre na fila de uma loja para ser avisado das novas oportunidades dela.</p>
             ) : (
               <ul className="flex flex-col gap-2">
                 {recent.map((n) => (

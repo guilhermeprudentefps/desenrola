@@ -45,7 +45,7 @@ export default async function Page({ searchParams }: PageProps<"/lojista/interes
     <>
       {header}
       {withQueue.length > 0 && (
-        <nav aria-label="Filtrar por vaga" className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+        <nav aria-label="Filtrar por oportunidade" className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
           <Link href="/lojista/interessados" className={chip(!selected)} aria-current={!selected ? "page" : undefined}>Todos ({queue.length})</Link>
           {withQueue.map((o) => (
             <Link key={o.id} href={`/lojista/interessados?vaga=${o.id}`} className={chip(selected?.id === o.id)} aria-current={selected?.id === o.id ? "page" : undefined}>

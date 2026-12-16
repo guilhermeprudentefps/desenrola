@@ -18,7 +18,7 @@ export default async function Page({ searchParams }: PageProps<"/admin/oportunid
 
   return (
     <>
-      <PageHeader title="Oportunidades" description="Todas as vagas publicadas, com histórico de alterações e denúncias." />
+      <PageHeader title="Oportunidades" description="Todas as oportunidades publicadas, com histórico de alterações e denúncias." />
       <FilterBar>
         <FilterText name="q" label="Turno" defaultValue={q} placeholder="Buscar…" />
         <FilterSelect name="status" label="Status" defaultValue={status} options={[["", "Todos"], ["aberta", "Aberta"], ["encerrada", "Encerrada"], ["expirada", "Expirada"]]} />

@@ -49,9 +49,12 @@ export function AccountStatusControl({ profileId, status, name }: { profileId: s
           }
         >
           <div className="flex flex-col gap-4">
+            <Notice tone="warning" title="Critérios pendentes">
+              Os critérios de suspensão e recuperação de contas ainda aguardam decisão. A ação abaixo registra o motivo na auditoria, mas não define essa política.
+            </Notice>
             <p className="text-sm text-ink/80">
               {target === "suspenso"
-                ? "A conta perde o acesso aos dados e às funções na hora (o banco exige status ativo). Os critérios de suspensão ainda são uma decisão pendente (DECISIONS, item 8)."
+                ? "A conta perde o acesso aos dados e às funções na hora. Registre o motivo: ele fica na auditoria."
                 : "A conta volta a ter acesso normal."}
             </p>
             <TextareaField label="Motivo (vai para a auditoria)" required value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />

@@ -52,7 +52,7 @@ export function LiveOpportunityBrowser({ opportunities, queueStoreIds, regionLab
           <EmptyState
             icon={SearchX}
             title={opportunities.length === 0 ? "Nenhuma oportunidade aberta na sua cidade" : "Nenhuma oportunidade com esses filtros"}
-            description={opportunities.length === 0 ? "Só aparecem vagas de lojas com plano ativo. Deixe sua disponibilidade ligada: lojistas também buscam motoboys." : "Tente outro bairro ou outra modalidade."}
+            description={opportunities.length === 0 ? "Só aparecem oportunidades de lojas com plano ativo. Deixe sua disponibilidade ligada: lojistas também buscam motoboys." : "Tente outro bairro ou outra modalidade."}
           />
         </div>
       ) : (
@@ -139,7 +139,7 @@ function OpportunityDetail({ opportunity: o, inQueue, onClose }: { opportunity: 
           </p>
         ) : (
           <p className="rounded-control bg-ice p-4 text-sm text-ink/75">
-            Ao demonstrar interesse você entra na fila desta loja e é avisado quando ela publicar novas vagas. O contato acontece direto entre vocês, por{" "}
+            Ao demonstrar interesse você entra na fila desta loja e é avisado quando ela publicar novas oportunidades. O contato acontece direto entre vocês, por{" "}
             <MessageCircle className="inline size-3.5" aria-label="WhatsApp" /> WhatsApp ou <Phone className="inline size-3.5" aria-label="telefone" /> telefone, somente pelos canais que cada um autorizou.
           </p>
         )}

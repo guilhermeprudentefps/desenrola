@@ -16,7 +16,7 @@ export default function Page() {
           <h1 className="text-xl font-extrabold tracking-tight">Você está sem conexão</h1>
           <p className="text-sm text-muted">
             Oportunidades, disponibilidade e notificações mudam o tempo todo. Para não mostrar informação desatualizada,
-            o DESENROLA só exibe esses dados com internet.
+            o Desenrola só exibe esses dados com internet.
           </p>
         </div>
         <RetryButton />
