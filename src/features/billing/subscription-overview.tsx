@@ -81,7 +81,7 @@ export function SubscriptionOverview({ stores, currentStoreId, data }: { stores:
         <Card className="flex flex-col gap-4">
           <div>
             <CardTitle>Planos</CardTitle>
-            <CardDescription>Valores atuais dos planos.</CardDescription>
+            <CardDescription>Os dois planos têm as mesmas funcionalidades; muda só a forma de pagamento.</CardDescription>
           </div>
           {data.plans.length === 0 ? (
             <p className="text-sm text-muted">Catálogo de planos indisponível no momento.</p>
@@ -91,7 +91,7 @@ export function SubscriptionOverview({ stores, currentStoreId, data }: { stores:
                 <li key={p.code} className="flex flex-col gap-1 rounded-control border border-line p-4">
                   <span className="font-semibold">{p.name}</span>
                   <span className="text-2xl font-extrabold tracking-tight">{money(p.price)}</span>
-                  <span className="text-xs text-muted">{p.billing_interval_months === 12 ? "por ano" : "por mês"}</span>
+                  <span className="text-xs text-muted">{p.billing_interval_months === 12 ? `por ano · equivale a ${money(Number(p.price) / 12)} por mês` : "por mês"}</span>
                 </li>
               ))}
             </ul>

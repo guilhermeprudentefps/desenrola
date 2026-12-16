@@ -11,7 +11,7 @@ import { getInterestCountsByOpportunity } from "@/features/interests/queries";
 import { requireRole } from "@/lib/auth/dal";
 import { ONBOARDING_ROUTE } from "@/lib/auth/routes";
 
-export const metadata: Metadata = { title: "Oportunidades — Lojista" };
+export const metadata: Metadata = { title: "Minhas oportunidades — Lojista" };
 
 export default async function Page({ searchParams }: PageProps<"/lojista/oportunidades">) {
   await requireRole("lojista");
@@ -24,9 +24,9 @@ export default async function Page({ searchParams }: PageProps<"/lojista/oportun
   return (
     <>
       <PageHeader
-        title="Oportunidades publicadas"
-        description="Oportunidades da loja ativa. Encerradas e expiradas não reabrem; republicar cria uma nova."
-        action={store.paid ? <ButtonLink href="/lojista/oportunidades/nova"><Plus className="size-4" aria-hidden /> Nova oportunidade</ButtonLink> : undefined}
+        title="Minhas oportunidades"
+        description={`Oportunidades de ${store.name}, por status. Toda edição fica no histórico; encerradas e expiradas não reabrem, e republicar cria uma nova.`}
+        action={store.paid ? <ButtonLink href="/lojista/oportunidades/nova"><Plus className="size-4" aria-hidden /> Criar oportunidade</ButtonLink> : undefined}
       />
       {highlighted && (
         <Notice tone="success" title={highlighted.republishedFrom ? "Oportunidade republicada" : "Oportunidade publicada"} className="mb-6">

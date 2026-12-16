@@ -15,7 +15,7 @@ export async function RoleGate({ role, children }: { role: AppRole; children: Re
 }
 
 /** Nome e e-mail do usuário logado (sidebar). */
-export async function AccountSummary() {
+export async function AccountSummary({ tone = "dark" }: { tone?: "dark" | "light" } = {}) {
   // Fica no layout (fora do error.tsx da área): falha aqui só esconde o nome.
   let session: Awaited<ReturnType<typeof getSession>>;
   try {
@@ -29,7 +29,7 @@ export async function AccountSummary() {
   return (
     <div className="mb-1 min-w-0">
       <p className="truncate text-sm font-semibold">{session.profile?.fullName ?? "Sua conta"}</p>
-      {session.email && <p className="truncate text-xs text-ice/50">{session.email}</p>}
+      {session.email && <p className={tone === "light" ? "truncate text-xs text-muted" : "truncate text-xs text-ice/50"}>{session.email}</p>}
     </div>
   );
 }

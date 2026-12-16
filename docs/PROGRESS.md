@@ -885,3 +885,79 @@ Commit local consolidando a Etapa 1 (separação de perfis, revisão de textos) 
 - Fora do commit, preservados só na cópia de trabalho: `supabase/migrations/20261215000100_demo_access.sql`, `supabase/demo/demo.mjs` e as partes de código que dependem deles — consulta `my_store_access()` e estado "Acesso não confirmado" (P6) em `getMyStores`, selo/prazo "Demonstração" no início e na assinatura do lojista, tipo da RPC em `database.types.ts` e os testes PGlite do acesso demo.
 - No commit, `getMyStores` continua com a regra anterior (indicação por assinatura ativa; a decisão real é do banco). Como a RPC não existe no commit, a falha permissiva descrita em P6 não existe nele; a correção de P6 entra junto com o mecanismo demo, se aprovado.
 - Entram as correções P7 e P8, a separação de sessão por perfil, a revisão de textos e a remoção do componente sem uso `area-placeholder.tsx`.
+
+## Reformulação da experiência do lojista — etapa 1 (2026-12-16; fechada no commit local `feat: redesign merchant experience`, ver "Fechamento técnico" abaixo)
+
+Área real do lojista com casca e navegação próprias de painel de gestão. A área do motoboy, a demonstração (`/demo/lojista`, que continua em `AppShell` + `navigation.lojista`), autenticação, autorização, RLS e Supabase não foram alterados. Nenhuma migration.
+
+**Estrutura**
+- `src/config/lojista-navigation.ts`: 11 itens em 4 grupos (Painel; Estabelecimento: Meu estabelecimento, Mapa e região; Contratação: Buscar motoboys, Minhas oportunidades, Criar oportunidade, Interessados, Histórico e contatos; Conta: Planos e assinatura, Notificações, Configurações). Item ativo pelo prefixo mais longo.
+- `src/features/lojista/shell/lojista-shell.tsx`: barra lateral clara agrupada, loja ativa no topo da barra, cabeçalho com seção atual, "Criar oportunidade" e notificações. Celular: barra inferior clara (Início, Buscar, Oportunidades, Interessados, Menu) e menu completo em painel lateral (Esc fecha, rolagem do fundo travada). `src/app/lojista/layout.tsx` usa a nova casca; `RoleGate` mantido.
+- `AccountSummary` ganhou `tone="light"` (padrão continua o escuro, usado por motoboy e admin).
+
+**Telas**
+- `/lojista` (Início): cabeçalho da loja com situação comercial, avisos derivados do estado real (loja oculta, perfil sem logo/fotos, procurando sem oportunidade aberta), status de procura com os dois estados, resumo da assinatura, indicadores (abertas, fila, encerradas/expiradas, lojas), oportunidades abertas com nº de interessados, últimos interessados, últimos contatos (deste aparelho), atalhos.
+- `/lojista/estabelecimento` (nova): identidade, status de procura, região, contatos profissionais (publicado/privado), CNPJ, fotos, oportunidades vinculadas separadas dos dados permanentes e prévia do perfil público com o mesmo cartão que o motoboy vê. Edição reaproveita `/lojista/lojas/[id]/editar` (formulário e gerenciador de mídia existentes).
+- `/lojista/regiao` (nova): região da loja e distribuição real de motoboys por bairro na cidade da loja (`search_couriers`, até 4×50 perfis, exige acesso pago no banco), com link para a busca filtrada. Sem mapa: provedor e precisão dependem das decisões 4 e 9; nenhum ponto é estimado.
+- `/lojista/configuracoes` (nova): conta (somente leitura), alterar senha (fluxo `/redefinir-senha` existente), lojas da conta, notificações (central; push e preferências indisponíveis, decisão 16), documentos legais (rascunho), sair. Sem exclusão de conta: depende da fila do provedor de pagamento.
+- Ajustes: títulos alinhados ao menu (Minhas oportunidades, Criar oportunidade, Histórico e contatos, Planos e assinatura); contatos e interessados deixam claro que contato/interesse não é contratação; planos mostram que têm as mesmas funcionalidades e a equivalência mensal do anual; editar loja volta para Meu estabelecimento; busca de motoboys liga para a distribuição por bairro.
+- Componentes novos: `SearchingStatus` (dois estados, `setStoreSearchingAction`), `storeAccess` (situação comercial: assinatura ativa ou sem assinatura), `PublicStoreCard` (extraído sem mudança de marcação de `/motoboy/buscar`, que passou a usá-lo).
+
+**Validação:** `tsc` ✅, `pnpm lint` ✅, `pnpm build` ✅ (16 rotas `/lojista`). Servidor local de produção, sem sessão: todas as rotas novas e antigas do lojista, `/motoboy`, `/motoboy/buscar` e `/admin` → 307 para `/entrar?next=…`; `/demo/lojista`, `/demo/motoboy` e `/entrar` → 200; logout cross-site → 403.
+
+**Validação com sessão real (2026-12-16, autorizada):** conta fictícia de lojista criada no DESENROLA-TESTE (`julwgbkyqgnwybygjpsd`) pelas Server Actions reais.
+- Conta: "E2E Lojista Teste", `desenrola-e2e-lojista-<timestamp>@mailinator.com`. A senha está só em `.env.test.local` (ignorado pelo Git), em `E2E_LOJISTA_EMAIL`/`E2E_LOJISTA_PASSWORD`.
+- Loja: "Loja Teste E2E Desenrola", Pinheiros, São Paulo/SP, sem contatos e sem CNPJ. **Sem assinatura nem acesso de demonstração.**
+- `supabase/tests/lojista-e2e.mjs`: cadastro → loja → todas as telas → edição → procura (liga/desliga e confere persistência) → bloqueios de assinatura → acesso a `/motoboy` e `/admin` → logout → login. Reexecuções reaproveitam a conta. Resultados: 36/36 (com criação) e 33/33 (reaproveitando).
+- Responsividade: Chrome headless via CDP, 11 telas × 320/390/768/1440 px. 44/44 sem rolagem horizontal, sem elemento fora da tela e sem tela de erro. Menu do celular abre, trava a rolagem do fundo e fecha com Esc. Capturas conferidas visualmente.
+- Corrigido durante o teste: no menu do celular, o rodapé da conta escondia "Notificações" e "Configurações" (agora loja, menu e conta rolam juntos); o "voltar" da edição de loja vai para "Suas lojas" quando a loja editada não é a ativa.
+- Observações (comportamento anterior; **ambas corrigidas depois no commit `a68ab20`**): sessão de lojista em `/admin` recebia 200 com a casca estática da administração (só rótulos do menu, sem dados) e o redirecionamento para `/painel?aviso=conta-ativa`; o `BillingGate` mostrava "Trocar de loja" mesmo com uma loja só.
+
+**Não testado com dados (depende de assinatura, que não foi concedida):** resultados da busca de motoboys, distribuição por bairro, criação/edição/encerramento de oportunidade, fila de interessados e pedido de contato. As telas mostram o bloqueio corretamente. O histórico de contatos continua sendo deste aparelho (decisão 15).
+
+**Pendências reais:** mapa (decisões 4 e 9); histórico de contatos entre aparelhos (`contact_events` legível pelo lojista, decisão 15); push/preferências (16); checkout/provedor (6); exclusão de conta pela interface (operação do provedor); filtros de busca adicionais só quando houver dados (hoje: cidade, bairro, disponibilidade).
+
+
+## Correção — Acesso ao /admin e "Trocar de loja" (2026-12-16, commit local `a68ab20`, sem push)
+
+**Corrigido:**
+- `/admin`: o papel (lido do banco) é conferido no servidor antes de renderizar o shell administrativo; o pré-render estático só tem um carregamento neutro (sem menu, links ou dados). Motoboy e lojista recebem 307 já no proxy (`/painel?aviso=conta-ativa&perfil=admin`). Substitui a observação anterior de que o lojista recebia 200 com a casca do admin.
+- `BillingGate`: "Trocar de loja" só aparece quando a conta tem mais de uma loja (`storeCount` real, obrigatório em todos os usos).
+
+**Validação (DESENROLA-TESTE `julwgbkyqgnwybygjpsd`, servidor de produção local, sem mocks):**
+- tsc, ESLint e build no diretório e no snapshot exato do commit: OK. HTML estático do `/admin` sem rótulos administrativos.
+- Lojista (1 loja) em `/admin`, `/admin/motoboys`, `/admin/auditoria`, `/admin/denuncias`: 307 imediato, resposta de 38 bytes, prefetch RSC bloqueado (16/16). Bloqueio comercial com 1 loja sem "Trocar de loja" (11/11). Componente renderizado com 0/1/2/5 lojas (4/4).
+- Motoboy (autorizado): conta fictícia "E2E Motoboy Teste" (`desenrola-e2e-motoboy-<timestamp>@mailinator.com`, senha só em `.env.test.local`) criada pelo cadastro normal + perfil profissional (Pinheiros, São Paulo/SP), sem privilégios. Login → `/motoboy`; as 8 telas do motoboy carregam; disponibilidade liga/desliga (terminou indisponível); `/admin/*` e `/lojista/*` → 307 sem conteúdo da área; não consegue selecionar loja de lojista. 49/49 (+3 do cadastro na 1ª execução).
+- Várias lojas (autorizado): 2ª loja fictícia "Loja Teste E2E Desenrola 2" (Vila Madalena, São Paulo/SP, sem assinatura) na conta de lojista de teste. "Trocar de loja" aparece nas 4 telas bloqueadas; a troca (`selectStoreAction`) seleciona a loja certa (nome no bloqueio, Interessados e Planos), ida e volta; as duas seguem sem assinatura e ocultas; loja de outra conta é recusada. 26/26. Loja ativa ao final: a original.
+- Regressão: `lojista-e2e.mjs` 33/33 com 1 e com 2 lojas; responsividade 44/44 (320/390/768/1440).
+
+**Pendente de homologação:** acesso legítimo de administrador **não testado**. Não há conta admin autorizada, e o login admin não foi simulado. Precisa de uma conta admin criada pelo responsável para confirmar que o painel continua abrindo. Também não foi testada a independência com uma loja paga e outra não, porque nenhuma assinatura foi concedida.
+
+**Dados de teste criados:** 1 motoboy fictício e 1 loja fictícia (acima). Nada foi excluído e nenhuma conta existente foi alterada.
+
+## Fechamento técnico do redesign do lojista (2026-12-16, commit local, sem push)
+
+**Situação:** a reformulação da área do lojista está concluída e consolidada em um commit local próprio (`feat: redesign merchant experience`) na branch `homologacao`. Ela ainda não foi enviada ao GitHub nem publicada no Netlify, e a `main` não mudou. Homologação: aguardando autorização de push para `homologacao`.
+
+**Separação do mecanismo de demonstração:** ficam fora do commit, só na cópia de trabalho, a migration `20261215000100_demo_access.sql`, `supabase/demo/`, a consulta `my_store_access()` e o estado "Acesso não confirmado" (P6) em `getMyStores`, os tipos da RPC, os selos "Demonstração"/"Acesso não confirmado" (assinatura, seletor de loja, Início, Meu estabelecimento, `storeAccess`) e os testes PGlite do acesso demo. No commit, a situação comercial tem só dois estados: assinatura ativa e sem assinatura.
+
+**Revisão funcional (código conferido tela a tela):**
+- Casca própria (barra lateral clara agrupada, barra inferior e menu no celular), diferente da do motoboy. A área do motoboy só passou a usar o `PublicStoreCard` extraído, com a mesma marcação.
+- Loja ativa: todas as telas leem `getCurrentStore()` (cookie validado contra `list_my_stores`). Dados por loja (oportunidades, fila, mídia, contatos, bloqueio) usam o `id` da loja ativa. Indicadores e configurações de conta mostram totais da conta de forma explícita.
+- Loja sem assinatura: aparece como oculta em Início, Meu estabelecimento, Lojas e Planos. A visibilidade real para motoboys é decidida no banco (`public_stores`/RLS), sem mudança.
+- Planos: R$ 59,99 mensal e R$ 480,00 anual, mesmas funcionalidades. Checkout identificado como indisponível, sem simular pagamento.
+- Textos conferidos contra o que existe: contato com a loja só pelos canais publicados e com registro (`contact_events`), histórico de alterações de oportunidade, alterar senha pelo fluxo existente, mapa indicado como indisponível.
+- Corrigido nesta revisão: no Início, o indicador "Oportunidades abertas" dizia "visíveis na região" mesmo com a loja sem assinatura (oculta). Agora diz "ocultas: loja sem assinatura".
+
+**Testes executados sobre o conteúdo exato do commit** (exportado do índice para uma pasta isolada, servidor de produção local, DESENROLA-TESTE, **somente leitura**: nenhuma escrita além de sessões de login):
+- `tsc --noEmit` ✅, ESLint ✅, `next build` ✅ (também na cópia de trabalho: tsc ✅, ESLint ✅).
+- `supabase/tests/lojista-e2e.mjs` com `E2E_READONLY=1` (modo novo, que pula edição da loja e troca do status de procura): 29/29.
+- Isolamento de áreas: lojista em `/admin/*` e `/motoboy/*` → 307 imediato, sem conteúdo da outra área (29/29). Motoboy: login, 8 telas, `/admin/*` e `/lojista/*` bloqueados, sem seleção de loja (47/47).
+- Troca entre as duas lojas fictícias: loja certa no bloqueio, em Interessados e em Planos, "Trocar de loja" presente, as duas sem assinatura e ocultas, loja de outra conta recusada (25/25).
+- Responsividade: 11 telas × 320/390/768/1440 px, 44/44 sem rolagem horizontal; menu do celular com 11 itens, rolagem travada e fechamento com Esc.
+
+**Pendências de homologação (abertas):**
+1. Acesso administrativo com uma conta admin autorizada (nenhuma conta admin foi criada nem simulada).
+2. Cenário com uma loja com assinatura e outra sem (nenhuma assinatura foi concedida).
+
+**Limitações conhecidas:** busca de motoboys com resultados, distribuição por bairro, criação/edição de oportunidade, fila de interessados e pedido de contato só foram vistos no estado bloqueado (exigem assinatura). A troca de senha em Configurações não foi executada de ponta a ponta, para não alterar a senha da conta de teste. Não há mapa (decisões 4 e 9). O histórico de contatos vale para o aparelho (decisão 15). Push e preferências estão indisponíveis (16), assim como checkout e provedor (6) e a exclusão de conta pela interface.

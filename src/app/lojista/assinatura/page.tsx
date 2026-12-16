@@ -7,7 +7,7 @@ import { SubscriptionOverview } from "@/features/billing/subscription-overview";
 import { requireRole } from "@/lib/auth/dal";
 import { ONBOARDING_ROUTE } from "@/lib/auth/routes";
 
-export const metadata: Metadata = { title: "Assinatura — Lojista" };
+export const metadata: Metadata = { title: "Planos e assinatura — Lojista" };
 
 export default async function Page() {
   await requireRole("lojista");
@@ -16,7 +16,7 @@ export default async function Page() {
   const data = await getMyBilling();
   return (
     <>
-      <PageHeader title="Assinatura" description="Situação do plano, recursos liberados e histórico de cobrança das suas lojas." />
+      <PageHeader title="Planos e assinatura" description="Situação do plano de cada loja, planos disponíveis e histórico de cobrança." />
       <SubscriptionOverview
         currentStoreId={current.id}
         stores={stores.map((s) => ({ id: s.id, name: s.name, paid: s.paid, plan: s.plan, periodEnd: s.periodEnd }))}

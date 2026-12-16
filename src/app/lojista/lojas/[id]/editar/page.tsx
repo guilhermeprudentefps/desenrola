@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
-import { getMyStores } from "@/features/account/queries";
+import { getCurrentStore } from "@/features/account/queries";
 import { StoreEditForm } from "@/features/account/store-controls";
 import { MAX_STORE_PHOTOS, getStoresMedia } from "@/features/stores/media-queries";
 import { StoreMediaManager } from "@/features/stores/store-media-manager";
@@ -16,13 +16,16 @@ export default async function Page({ params }: PageProps<"/lojista/lojas/[id]/ed
   await requireRole("lojista");
   const { id } = await params;
   // Só lojas do próprio usuário (list_my_stores); id alheio = 404.
-  const store = (await getMyStores()).find((s) => s.id === id);
+  const { stores, current } = await getCurrentStore();
+  const store = stores.find((s) => s.id === id);
   if (!store) notFound();
   const media = (await getStoresMedia([store.id])).get(store.id);
 
   return (
     <div className="flex flex-col gap-6">
-      <Link href="/lojista/lojas" className="inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-ink"><ArrowLeft className="size-4" aria-hidden /> Suas lojas</Link>
+      {current?.id === store.id
+        ? <Link href="/lojista/estabelecimento" className="inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-ink"><ArrowLeft className="size-4" aria-hidden /> Meu estabelecimento</Link>
+        : <Link href="/lojista/lojas" className="inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-ink"><ArrowLeft className="size-4" aria-hidden /> Suas lojas</Link>}
       <PageHeader title="Editar loja" description={store.name} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <Card className="flex flex-col gap-5">

@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import { MapPin, Search, SearchX, Store, UserRoundSearch } from "lucide-react";
+import { Search, SearchX, UserRoundSearch } from "lucide-react";
 import { redirect } from "next/navigation";
+import { PublicStoreCard } from "@/features/stores/public-store-card";
 import { PageHeader } from "@/components/layout/page-header";
-import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { InputField } from "@/components/ui/field";
@@ -107,31 +106,10 @@ export default async function Page({ searchParams }: PageProps<"/motoboy/buscar"
             {stores.map((store) => {
               const storePhotos = photoRows.filter((photo) => photo.store_id === store.id).slice(0, 4);
               const logoUrl = store.logo_path ? mediaUrls.get(store.logo_path) : undefined;
+              const photoUrls = storePhotos.flatMap((photo) => { const url = mediaUrls.get(photo.storage_path); return url ? [{ id: photo.id, url }] : []; });
               return (
                 <li key={store.id}>
-                  <article className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-white shadow-card">
-                    <div className="flex items-start gap-3 p-4 sm:p-5">
-                      <div className="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-ice text-brand">
-                        {logoUrl ? <Image src={logoUrl} alt={`Logo de ${store.name}`} width={64} height={64} unoptimized className="size-full object-cover" /> : <Store className="size-7" aria-hidden />}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <h2 className="break-words text-lg font-bold leading-tight text-ink">{store.name}</h2>
-                        <p className="mt-1 flex items-start gap-1.5 text-sm text-muted"><MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />{store.neighborhood}, {store.city}/{store.state}</p>
-                      </div>
-                    </div>
-                    <div className="px-4 sm:px-5">
-                      {store.is_searching ? <Badge tone="success">Procurando motoboys</Badge> : <Badge>Sem oportunidades no momento</Badge>}
-                      {store.description && <p className="mt-3 line-clamp-4 whitespace-pre-line text-sm leading-relaxed text-ink/75">{store.description}</p>}
-                    </div>
-                    {storePhotos.length > 0 && (
-                      <div className="mt-4 grid grid-cols-2 gap-1.5 px-4 pb-4 sm:px-5" aria-label={`Fotos da fachada de ${store.name}`}>
-                        {storePhotos.map((photo) => {
-                          const url = mediaUrls.get(photo.storage_path);
-                          return url ? <Image key={photo.id} src={url} alt={`Fachada de ${store.name}`} width={560} height={360} unoptimized className="aspect-[4/3] w-full rounded-xl object-cover" /> : null;
-                        })}
-                      </div>
-                    )}
-                  </article>
+                  <PublicStoreCard store={store} logoUrl={logoUrl} photoUrls={photoUrls} />
                 </li>
               );
             })}

@@ -10,7 +10,7 @@ import { requireRole } from "@/lib/auth/dal";
 import { ONBOARDING_ROUTE } from "@/lib/auth/routes";
 import type { OpportunityValues } from "@/lib/validations/opportunity";
 
-export const metadata: Metadata = { title: "Nova oportunidade — Lojista" };
+export const metadata: Metadata = { title: "Criar oportunidade — Lojista" };
 
 const money = (v: number | null) => (v === null ? "" : Number(v).toFixed(2).replace(".", ","));
 
@@ -35,7 +35,7 @@ export default async function Page({ searchParams }: PageProps<"/lojista/oportun
   return (
     <>
       <PageHeader
-        title={sourceOk ? "Republicar oportunidade" : "Nova oportunidade"}
+        title={sourceOk ? "Republicar oportunidade" : "Criar oportunidade"}
         description={sourceOk ? "Cria uma NOVA oportunidade ligada à anterior, com os mesmos dados para você ajustar." : "Turno e remuneração são obrigatórios. Motoboys na fila de interesse da loja são avisados."}
       />
       {typeof republicar === "string" && !sourceOk && (

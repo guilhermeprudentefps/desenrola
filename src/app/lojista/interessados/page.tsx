@@ -28,7 +28,7 @@ export default async function Page({ searchParams }: PageProps<"/lojista/interes
   const { stores, current: store } = await getCurrentStore();
   if (!store) redirect(ONBOARDING_ROUTE);
 
-  const header = <PageHeader title="Interessados" description={`Motoboys na fila de interesse de ${store.name}. A fila não tem prioridade por ordem de entrada.`} />;
+  const header = <PageHeader title="Interessados" description={`Motoboys na fila de interesse de ${store.name}. A fila não tem prioridade por ordem de entrada, e demonstrar interesse não é contratação.`} />;
   if (!store.paid) return <>{header}<BillingGate storeName={store.name} action="ver os interessados" storeCount={stores.length} storesHref="/lojista/lojas" /></>;
 
   const { vaga } = await searchParams;

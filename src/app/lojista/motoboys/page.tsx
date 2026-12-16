@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Search, SearchX } from "lucide-react";
+import { MapPin, Search, SearchX } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { InputField } from "@/components/ui/field";
@@ -53,7 +53,7 @@ export default async function Page({ searchParams }: PageProps<"/lojista/motoboy
 
   return (
     <>
-      <PageHeader title="Buscar motoboys" description={`Região da loja ativa: ${store.state}. Disponíveis aparecem primeiro.`} />
+      <PageHeader title="Buscar motoboys" description={`Região da loja ativa: ${store.state}. Disponíveis aparecem primeiro.`} action={<ButtonLink href="/lojista/regiao" variant="ghost" size="sm"><MapPin className="size-4" aria-hidden /> Motoboys por bairro</ButtonLink>} />
       <form role="search" method="get" className="mb-6 grid gap-3 rounded-card border border-line bg-white p-4 shadow-card min-[360px]:grid-cols-2 md:grid-cols-[1fr_1fr_auto_auto] md:items-end">
         <InputField label={`Cidade (${store.state})`} name="cidade" defaultValue={city} required />
         <InputField label="Bairro" name="bairro" defaultValue={neighborhood} placeholder="Todos os bairros" />
