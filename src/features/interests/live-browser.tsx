@@ -11,6 +11,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { EmptyState } from "@/components/ui/states";
 import { OpportunityCard, OpportunityStatusBadge, PayChips } from "@/features/opportunities/opportunity-card";
 import { modalityLabels, type Modality, type Opportunity } from "@/features/opportunities/model";
+import { OpportunityAddressBlock } from "@/features/opportunities/opportunity-address";
 import { StoreLocationMedia } from "@/features/stores/store-location-media";
 import { joinQueueAction, leaveQueueAction } from "./actions";
 
@@ -130,6 +131,7 @@ function OpportunityDetail({ opportunity: o, inQueue, onClose }: { opportunity: 
             </div>
           )}
         </dl>
+        {open && <OpportunityAddressBlock opportunityId={o.id} />}
         <StoreLocationMedia storeName={o.storeName} neighborhood={o.neighborhood} city={o.city} state={o.state} />
         {error && <Notice tone="warning">{error}</Notice>}
         {inQueue ? (

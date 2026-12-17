@@ -10,7 +10,10 @@ import { CloseOpportunityButton, EditOpportunityForm } from "@/features/opportun
 import { OpportunityCard, OpportunityStatusBadge } from "@/features/opportunities/opportunity-card";
 import { getOpportunity, getOpportunityRevisions, getStoreOpportunities, toOpportunity } from "@/features/opportunities/queries";
 import { getInterestCountsByOpportunity } from "@/features/interests/queries";
+import { PickupAddressForm } from "@/features/opportunities/pickup-form";
 import { requireRole } from "@/lib/auth/dal";
+import { getPickupAddress } from "@/lib/supabase/geo-rpc";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Oportunidade — Lojista" };
 
@@ -35,6 +38,8 @@ export default async function Page({ params }: PageProps<"/lojista/oportunidades
   const root = opportunity.rootOpportunityId ?? opportunity.id;
   const chain = storeOpps.filter((o) => o.id === root || o.rootOpportunityId === root).sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
   const editable = opportunity.status === "aberta" && store.paid;
+  // Endereço de retirada: só com a migration 20261217000100 aplicada (senão `unavailable` e o cartão some).
+  const pickup = editable ? await getPickupAddress(await createClient(), opportunity.id) : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -73,6 +78,16 @@ export default async function Page({ params }: PageProps<"/lojista/oportunidades
           <OpportunityCard opportunity={opportunity} showStore={false} />
           {opportunity.status === "aberta" && !store.paid && <p className="mt-3 text-sm text-muted">Editar exige assinatura ativa. Encerrar continua permitido.</p>}
         </div>
+      )}
+
+      {pickup?.status === "ok" && (
+        <Card className="flex max-w-xl flex-col gap-4">
+          <div>
+            <CardTitle>Retirada</CardTitle>
+            <CardDescription>Motoboys veem o endereço comercial da loja ao abrir a oportunidade. Informe outro local só se a retirada for em outro endereço.</CardDescription>
+          </div>
+          <PickupAddressForm opportunityId={opportunity.id} initial={pickup.data} />
+        </Card>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">

@@ -961,3 +961,30 @@ Commit local consolidando a Etapa 1 (separação de perfis, revisão de textos) 
 2. Cenário com uma loja com assinatura e outra sem (nenhuma assinatura foi concedida).
 
 **Limitações conhecidas:** busca de motoboys com resultados, distribuição por bairro, criação/edição de oportunidade, fila de interessados e pedido de contato só foram vistos no estado bloqueado (exigem assinatura). A troca de senha em Configurações não foi executada de ponta a ponta, para não alterar a senha da conta de teste. Não há mapa (decisões 4 e 9). O histórico de contatos vale para o aparelho (decisão 15). Push e preferências estão indisponíveis (16), assim como checkout e provedor (6) e a exclusão de conta pela interface.
+
+## Evolução: mapas, filtros geográficos e ranking anual (2026-12-17)
+
+**Demonstração (sem Supabase, sem login, nada salvo):**
+- `/demo/lojista/motoboys`: aba "Mapa (30 km)" com motoboys **disponíveis** em até 30 km da loja (centroide demonstrativo do bairro), avatares no mapa esquemático, lista na mesma ordem (distância crescente), perfil com distância aproximada, bairros atendidos e contato pelos canais autorizados. Indisponíveis, fora do raio e sem coordenada não aparecem, e o resumo informa as duas últimas quantidades. A aba "Por cidade" mantém a busca anterior.
+- `/demo/motoboy/buscar`: filtros de estado, cidade e **vários bairros** (lista e mapa), "Limpar filtros", só lojas públicas (assinatura ativa) com oportunidade aberta, selo "Assinante Anual", ranking anual → mensal → distância. A loja sem coordenada aparece na lista com "Sem posição no mapa". O marcador abre o cartão da loja, com as oportunidades abertas e os canais autorizados.
+- Dados fictícios em `src/features/demo/map-data.ts`, com "agora" fixo (`DEMO_NOW`).
+
+**Aplicação real:**
+- `/motoboy/buscar`: filtro de estado, vários bairros aplicados no servidor (valores limpos), por padrão só lojas com oportunidade aberta (opção para incluir as demais) e "Limpar filtros". Sem mapa, distância, selo nem ranking: dependem do banco.
+- Regras puras prontas para o servidor: `src/lib/geo/distance.ts` (haversine, raio de 30 km, distância aproximada), `src/lib/geo/ranking.ts`, `src/lib/geo/neighborhoods.ts` e `src/lib/billing/annual-badge.ts`. O componente `ApproxMap` não usa provedor. `PublicStoreCard` aceita `annual` (a área real não passa esse valor).
+- Proposta de banco e provedor: `docs/PROPOSTA-MAPAS-RANKING.md` (**não aplicada**).
+
+**Testes:** tsc ✅, ESLint ✅, build ✅; 18 testes unitários das regras; mapas em Chrome headless 29/29; regressão da demonstração; rotas reais protegidas. Detalhes no relatório da etapa.
+
+## Implementação real: mapas, geolocalização e ranking (2026-12-17, migration NÃO aplicada)
+
+**Estado:** código pronto e testado; a integração real **não está concluída**: depende da migration `supabase/proposals/20261217000100_geo_ranking.sql` (preparada, não aplicada). Sem ela, todas as telas caem no comportamento anterior.
+
+- Banco (proposta): centroides de bairro e coordenada comercial em `private`, `opportunity_pickups`, `courier_profiles.served_neighborhoods`, RPCs `search_stores_ranked`, `search_couriers_nearby` (raio ≤ 30 km) e `get_opportunity_address`. Desligamento sem perda de dados, religamento e rollback com arquivamento em `supabase/proposals/rollback/`. Revisão final de segurança (banco compartilhado com a produção): `docs/PROPOSTA-MAPAS-RANKING.md`, §10.
+- `/motoboy/buscar`: mapa aproximado e lista sincronizados, selo "Assinante Anual" e ordem anual → mensal → distância, decididos no banco.
+- `/lojista/motoboys`: seção "Disponíveis em até 30 km da loja" (mapa, distância, bairros atendidos, contato).
+- Detalhe da oportunidade (motoboy): endereço comercial completo e de retirada, só para vaga aberta.
+- Lojista: endereço de retirada por oportunidade; endereço comercial (rua, número, complemento, CEP) no cadastro da loja (**funciona já**: colunas existentes).
+- Motoboy: editor de bairros atendidos (aparece só depois da migration).
+- Testes: PGlite geo 103/103 (inclui desligar/religar e rollback com arquivamento), RLS 418/418 (com a proposta) e 417/417 (sem ela), unitários 20/20, demonstração 29/29 e 35/35, e2e somente leitura 47/47, 29/29 e 24/24; tsc, ESLint e build sem erros.
+- Revisão do SQL, exposição de dados, custos, lacunas de cobertura, aplicação e rollback: `docs/PROPOSTA-MAPAS-RANKING.md`.

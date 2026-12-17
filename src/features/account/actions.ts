@@ -8,7 +8,7 @@ import { getSession, type Profile } from "@/lib/auth/dal";
 import { normalizePhone, phoneSchema } from "@/lib/validations/common";
 import { normalizeCnpj } from "@/lib/validations/cnpj";
 import { courierProfileSchema } from "@/lib/validations/auth";
-import { storeSchema } from "@/lib/validations/store";
+import { storeAddressColumns, storeSchema } from "@/lib/validations/store";
 import { STORE_COOKIE } from "./constants";
 
 /**
@@ -159,6 +159,7 @@ export async function createStoreAction(input: z.input<typeof storeInput>, opts?
     phone: v.storePhone.trim() ? normalizePhone(v.storePhone) : null,
     whatsapp: v.storeWhatsapp.trim() ? normalizePhone(v.storeWhatsapp) : null,
     cnpj: v.cnpj.trim() ? normalizeCnpj(v.cnpj) : null,
+    ...storeAddressColumns(v),
   });
   if (privError && privError.code !== "23505") {
     logDbError("dados privados da loja", privError);
@@ -212,6 +213,7 @@ export async function updateStoreAction(storeId: string, input: z.input<typeof s
     phone: v.storePhone.trim() ? normalizePhone(v.storePhone) : null,
     whatsapp: v.storeWhatsapp.trim() ? normalizePhone(v.storeWhatsapp) : null,
     cnpj: v.cnpj.trim() ? normalizeCnpj(v.cnpj) : null,
+    ...storeAddressColumns(v),
   };
   const { data: existing } = await supabase.from("store_private").select("store_id").eq("store_id", storeId).maybeSingle();
   const { error: privError } = existing

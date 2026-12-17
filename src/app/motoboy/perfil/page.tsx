@@ -6,7 +6,8 @@ import { PageHeader } from "@/components/layout/page-header";
 import { AccountForm, CourierProfileForm } from "@/features/account/profile-forms";
 import { getMyCourierProfile } from "@/features/account/queries";
 import { PhotoUploader } from "@/features/courier/photo-uploader";
-import { getMyPublicCard, profileGaps, signCourierPhotos } from "@/features/courier/queries";
+import { getMyPublicCard, getMyServedNeighborhoods, profileGaps, signCourierPhotos } from "@/features/courier/queries";
+import { ServedNeighborhoodsEditor } from "@/features/courier/served-neighborhoods-editor";
 import { SkillsEditor } from "@/features/courier/skills-editor";
 import { CourierCard } from "@/features/couriers/courier-card";
 import { requireRole } from "@/lib/auth/dal";
@@ -19,7 +20,7 @@ export default async function Page() {
   const courier = await getMyCourierProfile(profile.id);
   if (!courier) redirect(ONBOARDING_ROUTE);
 
-  const [card, photos] = await Promise.all([getMyPublicCard(profile.id), signCourierPhotos([courier.photo_path])]);
+  const [card, photos, served] = await Promise.all([getMyPublicCard(profile.id), signCourierPhotos([courier.photo_path]), getMyServedNeighborhoods(profile.id)]);
   const photoUrl = courier.photo_path ? photos.get(courier.photo_path) ?? null : null;
   const gaps = profileGaps(courier, profile.phone);
   const total = 5;
@@ -91,6 +92,17 @@ export default async function Page() {
             </div>
             <SkillsEditor initial={courier.skills} />
           </Card>
+
+          {/* Só com a migration 20261217000100 aplicada (served = null quando a coluna não existe). */}
+          {served && (
+            <Card className="flex flex-col gap-5">
+              <div>
+                <CardTitle>Bairros atendidos</CardTitle>
+                <CardDescription>Até 20 bairros onde você aceita trabalhar. Aparecem para as lojas na busca por raio. Só o nome do bairro: seu endereço não é pedido.</CardDescription>
+              </div>
+              <ServedNeighborhoodsEditor initial={served} homeNeighborhood={courier.neighborhood} />
+            </Card>
+          )}
 
           <Card className="flex flex-col gap-5">
             <div>

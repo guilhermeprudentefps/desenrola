@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { redirect } from "next/navigation";
-import { ArrowRight, Briefcase, Building2, Eye, EyeOff, Images, MessageCircle, Pencil, Phone, Store } from "lucide-react";
+import { ArrowRight, Briefcase, Building2, Eye, EyeOff, Images, MapPin, MessageCircle, Pencil, Phone, Store } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -12,9 +12,12 @@ import { SearchingStatus } from "@/features/lojista/searching-status";
 import { getStoreOpportunities } from "@/features/opportunities/queries";
 import { getStoresMedia, MAX_STORE_PHOTOS } from "@/features/stores/media-queries";
 import { PublicStoreCard } from "@/features/stores/public-store-card";
+import { formatCommercialAddress } from "@/features/opportunities/address-format";
 import { StoreLocationMedia } from "@/features/stores/store-location-media";
 import { requireRole } from "@/lib/auth/dal";
 import { ONBOARDING_ROUTE } from "@/lib/auth/routes";
+import { hasGeoSupport } from "@/lib/supabase/geo-rpc";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Meu estabelecimento — Lojista" };
 
@@ -38,7 +41,12 @@ export default async function Page() {
   const { stores, current: store } = await getCurrentStore();
   if (!store) redirect(ONBOARDING_ROUTE);
 
-  const [media, opportunities] = await Promise.all([getStoresMedia([store.id]), getStoreOpportunities(store.id, store.name)]);
+  const [media, opportunities, addressPublic] = await Promise.all([
+    getStoresMedia([store.id]), getStoreOpportunities(store.id, store.name), createClient().then(hasGeoSupport),
+  ]);
+  const commercialAddress = store.private?.street
+    ? formatCommercialAddress({ ...store.private, neighborhood: store.neighborhood, city: store.city, state: store.state })
+    : "";
   const m = media.get(store.id);
   const photos = (m?.photos ?? []).flatMap((p) => (p.url ? [{ id: p.id, url: p.url }] : []));
   const access = storeAccess(store);
@@ -94,7 +102,11 @@ export default async function Page() {
               <Link href="/lojista/regiao" className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:text-brand-700">Mapa e região <ArrowRight className="size-4" aria-hidden /></Link>
             </div>
             <StoreLocationMedia storeName={store.name} neighborhood={store.neighborhood} city={store.city} state={store.state} />
-            <p className="mt-3 text-xs text-muted">Motoboys veem só o bairro e a cidade. O endereço exato não é publicado.</p>
+            <p className="mt-3 text-xs text-muted">
+              {addressPublic
+                ? "Na busca e no mapa, motoboys veem só o bairro e a cidade (posição aproximada). O endereço comercial aparece apenas no detalhe das oportunidades abertas da loja."
+                : "Motoboys veem só o bairro e a cidade. O endereço exato não é publicado."}
+            </p>
           </section>
 
           {/* Contatos profissionais */}
@@ -104,6 +116,13 @@ export default async function Page() {
             <dl className="grid gap-3 sm:grid-cols-2">
               <ContactRow icon={MessageCircle} label="WhatsApp" value={store.private?.whatsapp ? formatPhone(store.private.whatsapp) : null} published={store.show_whatsapp} />
               <ContactRow icon={Phone} label="Telefone" value={store.private?.phone ? formatPhone(store.private.phone) : null} published={store.show_phone} />
+              <div className="flex items-center gap-3 rounded-control bg-ice p-3 sm:col-span-2" data-endereco-comercial>
+                <MapPin className="size-5 shrink-0 text-ink/50" aria-hidden />
+                <div className="min-w-0">
+                  <dt className="text-xs text-muted">Endereço comercial {addressPublic ? "(visível no detalhe das oportunidades abertas)" : "(privado)"}</dt>
+                  <dd className="break-words font-medium">{commercialAddress || "Não informado"}</dd>
+                </div>
+              </div>
               <div className="flex items-center gap-3 rounded-control bg-ice p-3 sm:col-span-2">
                 <Building2 className="size-5 shrink-0 text-ink/50" aria-hidden />
                 <div className="min-w-0">

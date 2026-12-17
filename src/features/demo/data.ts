@@ -76,6 +76,37 @@ export const demoOpportunities: Opportunity[] = [
     payDaily: 70, payPerKm: null, description: "",
     status: "expirada", publishedLabel: "há 12 dias", republishedFrom: null, rootOpportunityId: null,
   },
+  // Mapa do motoboy: lojas de outros bairros e de outra UF (ver map-data.ts).
+  {
+    id: "demo-op-7", storeId: "demo-ext-7", storeName: "Pastelaria Demonstrativa", state: "SP", city: "São Paulo", neighborhood: "Moema",
+    modality: "fixo", shift: "Seg. a sex., 11h às 15h", remuneration: "Diária de R$ 100,00 + R$ 1,00 por km",
+    payDaily: 100, payPerKm: 1, description: "Almoço executivo, entregas em até 3 km.",
+    status: "aberta", publishedLabel: "há 1 hora", republishedFrom: null, rootOpportunityId: null,
+  },
+  {
+    id: "demo-op-8", storeId: "demo-ext-8", storeName: "Marmitaria Exemplar", state: "SP", city: "São Paulo", neighborhood: "Itaim Bibi",
+    modality: "freelancer", shift: "Seg. a sex., 10h30 às 14h30", remuneration: "R$ 80,00 pelo turno",
+    payDaily: 80, payPerKm: null, description: "",
+    status: "aberta", publishedLabel: "há 4 horas", republishedFrom: null, rootOpportunityId: null,
+  },
+  {
+    id: "demo-op-9", storeId: "demo-ext-13", storeName: "Doceria Exemplo", state: "SP", city: "São Paulo", neighborhood: "Vila Nova Conceição",
+    modality: "freelancer", shift: "Sábados, 13h às 19h", remuneration: "R$ 90,00 pelo turno",
+    payDaily: 90, payPerKm: null, description: "Encomendas de bolos; caixa térmica fornecida.",
+    status: "aberta", publishedLabel: "ontem", republishedFrom: null, rootOpportunityId: null,
+  },
+  {
+    id: "demo-op-10", storeId: "demo-ext-10", storeName: "Quiosque Carioca", state: "RJ", city: "Rio de Janeiro", neighborhood: "Copacabana",
+    modality: "freelancer", shift: "Sáb. e dom., 10h às 18h", remuneration: "R$ 110,00 pelo turno",
+    payDaily: 110, payPerKm: null, description: "",
+    status: "aberta", publishedLabel: "há 3 horas", republishedFrom: null, rootOpportunityId: null,
+  },
+  {
+    id: "demo-op-11", storeId: "demo-ext-12", storeName: "Cafeteria Ensaio", state: "RJ", city: "Rio de Janeiro", neighborhood: "Botafogo",
+    modality: "fixo", shift: "Seg. a sex., 7h às 13h", remuneration: "Diária de R$ 95,00",
+    payDaily: 95, payPerKm: null, description: "",
+    status: "aberta", publishedLabel: "há 2 dias", republishedFrom: null, rootOpportunityId: null,
+  },
 ];
 
 export type DemoStore = {
@@ -156,21 +187,30 @@ export type DemoCourierCard = {
   availabilityLabel: string;
   hasPhone: boolean;
   hasWhatsapp: boolean;
+  /** Bairros que o motoboy declara atender (perfil profissional). Não é endereço. */
+  servedNeighborhoods?: string[];
 };
 
 export const demoCouriers: DemoCourierCard[] = [
-  { id: "demo-c-1", displayName: "Rafael D.", age: 27, state: "SP", city: "São Paulo", neighborhood: "Pinheiros", skills: ["Moto própria", "Baú térmico", "Turno da noite"], isAvailable: true, availabilityLabel: "disponível há 40 min", hasPhone: false, hasWhatsapp: true },
-  { id: "demo-c-2", displayName: "Juliana T.", age: 31, state: "SP", city: "São Paulo", neighborhood: "Pinheiros", skills: ["Moto própria", "Experiência com farmácia"], isAvailable: true, availabilityLabel: "disponível há 2 h", hasPhone: true, hasWhatsapp: true },
-  { id: "demo-c-3", displayName: "Carlos M.", age: 24, state: "SP", city: "São Paulo", neighborhood: "Vila Madalena", skills: ["Baú térmico", "Fins de semana"], isAvailable: false, availabilityLabel: "indisponível desde ontem", hasPhone: false, hasWhatsapp: true },
-  { id: "demo-c-4", displayName: "Bruno A.", age: 35, state: "SP", city: "São Paulo", neighborhood: "Butantã", skills: ["Moto própria", "Turno do dia", "Entregas pesadas"], isAvailable: true, availabilityLabel: "disponível há 15 min", hasPhone: true, hasWhatsapp: false },
-  { id: "demo-c-5", displayName: "Patrícia L.", age: 29, state: "SP", city: "São Paulo", neighborhood: "Perdizes", skills: ["Turno da noite", "Conhece a zona oeste"], isAvailable: true, availabilityLabel: "disponível há 1 h", hasPhone: false, hasWhatsapp: false },
-  { id: "demo-c-6", displayName: "Diego R.", age: 22, state: "SP", city: "São Paulo", neighborhood: "Lapa", skills: ["Fins de semana"], isAvailable: false, availabilityLabel: "indisponível há 3 dias", hasPhone: false, hasWhatsapp: true },
-  { id: "demo-c-7", displayName: "Eduardo P.", age: 41, state: "SP", city: "São Paulo", neighborhood: "Vila Madalena", skills: ["Moto própria", "Baú térmico", "Turno do dia"], isAvailable: true, availabilityLabel: "disponível há 3 h", hasPhone: true, hasWhatsapp: true },
-  { id: "demo-c-8", displayName: "Aline S.", age: 26, state: "SP", city: "São Paulo", neighborhood: "Pinheiros", skills: ["Experiência com restaurante"], isAvailable: false, availabilityLabel: "indisponível desde hoje cedo", hasPhone: false, hasWhatsapp: true },
+  { id: "demo-c-1", displayName: "Rafael D.", age: 27, state: "SP", city: "São Paulo", neighborhood: "Pinheiros", skills: ["Moto própria", "Baú térmico", "Turno da noite"], isAvailable: true, availabilityLabel: "disponível há 40 min", hasPhone: false, hasWhatsapp: true, servedNeighborhoods: ["Pinheiros", "Vila Madalena", "Jardim Paulista"] },
+  { id: "demo-c-2", displayName: "Juliana T.", age: 31, state: "SP", city: "São Paulo", neighborhood: "Pinheiros", skills: ["Moto própria", "Experiência com farmácia"], isAvailable: true, availabilityLabel: "disponível há 2 h", hasPhone: true, hasWhatsapp: true, servedNeighborhoods: ["Pinheiros", "Butantã"] },
+  { id: "demo-c-3", displayName: "Carlos M.", age: 24, state: "SP", city: "São Paulo", neighborhood: "Vila Madalena", skills: ["Baú térmico", "Fins de semana"], isAvailable: false, availabilityLabel: "indisponível desde ontem", hasPhone: false, hasWhatsapp: true, servedNeighborhoods: ["Vila Madalena", "Perdizes"] },
+  { id: "demo-c-4", displayName: "Bruno A.", age: 35, state: "SP", city: "São Paulo", neighborhood: "Butantã", skills: ["Moto própria", "Turno do dia", "Entregas pesadas"], isAvailable: true, availabilityLabel: "disponível há 15 min", hasPhone: true, hasWhatsapp: false, servedNeighborhoods: ["Butantã", "Pinheiros", "Morumbi"] },
+  { id: "demo-c-5", displayName: "Patrícia L.", age: 29, state: "SP", city: "São Paulo", neighborhood: "Perdizes", skills: ["Turno da noite", "Conhece a zona oeste"], isAvailable: true, availabilityLabel: "disponível há 1 h", hasPhone: false, hasWhatsapp: false, servedNeighborhoods: ["Perdizes", "Lapa", "Vila Madalena"] },
+  { id: "demo-c-6", displayName: "Diego R.", age: 22, state: "SP", city: "São Paulo", neighborhood: "Lapa", skills: ["Fins de semana"], isAvailable: false, availabilityLabel: "indisponível há 3 dias", hasPhone: false, hasWhatsapp: true, servedNeighborhoods: ["Lapa"] },
+  { id: "demo-c-7", displayName: "Eduardo P.", age: 41, state: "SP", city: "São Paulo", neighborhood: "Vila Madalena", skills: ["Moto própria", "Baú térmico", "Turno do dia"], isAvailable: true, availabilityLabel: "disponível há 3 h", hasPhone: true, hasWhatsapp: true, servedNeighborhoods: ["Vila Madalena", "Pinheiros", "Perdizes"] },
+  { id: "demo-c-8", displayName: "Aline S.", age: 26, state: "SP", city: "São Paulo", neighborhood: "Pinheiros", skills: ["Experiência com restaurante"], isAvailable: false, availabilityLabel: "indisponível desde hoje cedo", hasPhone: false, hasWhatsapp: true, servedNeighborhoods: ["Pinheiros"] },
+  // Mapa do lojista (raio de 30 km): outros bairros e cidades vizinhas.
+  { id: "demo-c-9", displayName: "Renata O.", age: 33, state: "SP", city: "São Paulo", neighborhood: "Moema", skills: ["Moto própria", "Turno do dia"], isAvailable: true, availabilityLabel: "disponível há 20 min", hasPhone: false, hasWhatsapp: true, servedNeighborhoods: ["Moema", "Itaim Bibi", "Jardim Paulista"] },
+  { id: "demo-c-10", displayName: "Gustavo F.", age: 28, state: "SP", city: "São Paulo", neighborhood: "Santana", skills: ["Baú térmico", "Turno da noite"], isAvailable: true, availabilityLabel: "disponível há 1 h", hasPhone: true, hasWhatsapp: true, servedNeighborhoods: ["Santana", "Perdizes"] },
+  { id: "demo-c-11", displayName: "Marcos V.", age: 38, state: "SP", city: "Osasco", neighborhood: "Centro", skills: ["Moto própria", "Entregas pesadas"], isAvailable: true, availabilityLabel: "disponível há 2 h", hasPhone: true, hasWhatsapp: false, servedNeighborhoods: ["Centro (Osasco)", "Butantã", "Lapa"] },
+  { id: "demo-c-12", displayName: "Fernanda C.", age: 30, state: "SP", city: "Guarulhos", neighborhood: "Centro", skills: ["Turno do dia", "Experiência com farmácia"], isAvailable: true, availabilityLabel: "disponível há 45 min", hasPhone: false, hasWhatsapp: true, servedNeighborhoods: ["Centro (Guarulhos)", "Santana"] },
+  { id: "demo-c-13", displayName: "Thiago N.", age: 25, state: "SP", city: "Mogi das Cruzes", neighborhood: "Centro", skills: ["Moto própria"], isAvailable: true, availabilityLabel: "disponível há 10 min", hasPhone: false, hasWhatsapp: true, servedNeighborhoods: ["Centro (Mogi das Cruzes)"] },
+  { id: "demo-c-14", displayName: "Lucas B.", age: 23, state: "SP", city: "São Paulo", neighborhood: "Vila Nova Conceição", skills: ["Fins de semana"], isAvailable: true, availabilityLabel: "disponível há 30 min", hasPhone: false, hasWhatsapp: true, servedNeighborhoods: ["Vila Nova Conceição", "Moema"] },
 ];
 
 /** Bairros presentes nos dados demonstrativos (para filtros). */
-export const demoNeighborhoods = ["Butantã", "Lapa", "Perdizes", "Pinheiros", "Vila Madalena"];
+export const demoNeighborhoods = ["Butantã", "Lapa", "Moema", "Perdizes", "Pinheiros", "Santana", "Vila Madalena", "Vila Nova Conceição"];
 
 // ------------------------------------------------------------------ Área do lojista (redesign)
 

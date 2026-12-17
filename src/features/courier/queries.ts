@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { isMissingGeoSupport } from "@/lib/supabase/geo-rpc";
 import type { CourierCardData } from "@/features/couriers/courier-card";
 import { getStoreNames } from "@/features/opportunities/queries";
 
@@ -73,4 +74,17 @@ export async function getMyOpportunityHistory(profileId: string) {
   }));
   // Vagas de lojas que deixaram de ser públicas não são legíveis: contadas, não inventadas.
   return { rows, hidden: ids.length - rows.length };
+}
+
+/**
+ * Bairros atendidos do próprio motoboy. `null` = coluna ainda inexistente (migration
+ * `20261217000100_geo_ranking` não aplicada): a tela esconde o editor.
+ */
+export async function getMyServedNeighborhoods(profileId: string): Promise<string[] | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("courier_profiles").select("served_neighborhoods" as "user_id").eq("user_id", profileId).maybeSingle();
+  if (isMissingGeoSupport(error)) return null;
+  if (error) { console.error(`[bairros atendidos] erro ${error.code ?? "desconhecido"}`); return null; }
+  const value = (data as { served_neighborhoods?: unknown } | null)?.served_neighborhoods;
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
 }

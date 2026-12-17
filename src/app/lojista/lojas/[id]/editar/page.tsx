@@ -40,6 +40,9 @@ export default async function Page({ params }: PageProps<"/lojista/lojas/[id]/ed
             state: store.state, city: store.city, neighborhood: store.neighborhood,
             storePhone: store.private?.phone ?? "", storeWhatsapp: store.private?.whatsapp ?? "",
             showPhone: store.show_phone, showWhatsapp: store.show_whatsapp,
+            street: store.private?.street ?? "", streetNumber: store.private?.street_number ?? "",
+            complement: store.private?.complement ?? "",
+            postalCode: store.private?.postal_code ? store.private.postal_code.replace(/^(\d{5})(\d{3})$/, "$1-$2") : "",
           }}
         />
       </Card>

@@ -95,7 +95,7 @@ export function ChannelIcons({ courier: c }: { courier: DemoCourierCard }) {
 }
 
 /** Perfil do motoboy fictício. "Solicitar contato" registra o pedido no histórico desta demonstração. */
-export function CourierDialog({ courier: c, origin, onClose }: { courier: DemoCourierCard; origin: "busca" | "fila_interesse"; onClose: () => void }) {
+export function CourierDialog({ courier: c, origin, onClose, distanceLabel }: { courier: DemoCourierCard; origin: "busca" | "fila_interesse"; onClose: () => void; distanceLabel?: string }) {
   const { requestContact } = useLojistaDemo();
   const [asked, setAsked] = useState<"whatsapp" | "telefone" | null>(null);
   const hasChannel = c.hasWhatsapp || c.hasPhone;
@@ -123,6 +123,21 @@ export function CourierDialog({ courier: c, origin, onClose }: { courier: DemoCo
             <span className="text-xs text-muted">{c.availabilityLabel}</span>
           </div>
         </div>
+        {distanceLabel && (
+          <div>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Distância da loja</h3>
+            <p className="mt-1 text-sm font-medium" data-distancia>{distanceLabel}</p>
+            <p className="mt-0.5 text-xs text-muted">Aproximada, entre os bairros cadastrados. Não usa GPS nem endereço residencial.</p>
+          </div>
+        )}
+        {c.servedNeighborhoods && c.servedNeighborhoods.length > 0 && (
+          <div>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Bairros atendidos</h3>
+            <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Bairros atendidos">
+              {c.servedNeighborhoods.map((n) => <li key={n} className="rounded-full border border-line px-2.5 py-1 text-xs font-medium">{n}</li>)}
+            </ul>
+          </div>
+        )}
         <div>
           <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Habilidades</h3>
           <ul className="mt-2 flex flex-wrap gap-1.5">

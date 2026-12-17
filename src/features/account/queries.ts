@@ -33,7 +33,7 @@ export const getMyStores = cache(async () => {
   if (list.length === 0) return [];
 
   const [{ data: privs }, { data: subs }] = await Promise.all([
-    supabase.from("store_private").select("store_id, phone, whatsapp, cnpj").in("store_id", list.map((s) => s.id)),
+    supabase.from("store_private").select("store_id, phone, whatsapp, cnpj, street, street_number, complement, postal_code").in("store_id", list.map((s) => s.id)),
     supabase.from("subscriptions").select("store_id, plan, status, current_period_end"),
   ]);
   const byId = new Map((privs ?? []).map((p) => [p.store_id, p]));

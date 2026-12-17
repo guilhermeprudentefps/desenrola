@@ -1,5 +1,7 @@
 import Image from "next/image";
 import { MapPin, Store } from "lucide-react";
+import type { ReactNode } from "react";
+import { AnnualBadge } from "@/components/shared/annual-badge";
 import { Badge } from "@/components/ui/badge";
 
 export type PublicStoreCardData = {
@@ -15,7 +17,15 @@ export type PublicStoreCardData = {
  * Cartão público da loja, como o motoboy vê na busca de lojas (`/motoboy/buscar`).
  * Usado também na prévia do lojista ("Meu estabelecimento"), para que a prévia seja o cartão real.
  */
-export function PublicStoreCard({ store, logoUrl, photoUrls }: { store: PublicStoreCardData; logoUrl?: string | null; photoUrls: { id: string; url: string }[] }) {
+export function PublicStoreCard({ store, logoUrl, photoUrls, annual = false, extra }: {
+  store: PublicStoreCardData;
+  logoUrl?: string | null;
+  photoUrls: { id: string; url: string }[];
+  /** Selo "Assinante Anual". Só `true` quando o servidor confirmar plano anual ativo (`search_stores_ranked.is_annual`, ou dados demonstrativos). */
+  annual?: boolean;
+  /** Conteúdo extra no rodapé do cartão (ex.: distância, oportunidades). */
+  extra?: ReactNode;
+}) {
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-white shadow-card">
       <div className="flex items-start gap-3 p-4 sm:p-5">
@@ -28,7 +38,10 @@ export function PublicStoreCard({ store, logoUrl, photoUrls }: { store: PublicSt
         </div>
       </div>
       <div className="px-4 sm:px-5">
-        {store.is_searching ? <Badge tone="success">Procurando motoboys</Badge> : <Badge>Sem oportunidades no momento</Badge>}
+        <div className="flex flex-wrap gap-2">
+          {annual && <AnnualBadge />}
+          {store.is_searching ? <Badge tone="success">Procurando motoboys</Badge> : <Badge>Sem oportunidades no momento</Badge>}
+        </div>
         {store.description && <p className="mt-3 line-clamp-4 whitespace-pre-line text-sm leading-relaxed text-ink/75">{store.description}</p>}
       </div>
       {photoUrls.length > 0 && (
@@ -38,6 +51,7 @@ export function PublicStoreCard({ store, logoUrl, photoUrls }: { store: PublicSt
           ))}
         </div>
       )}
+      {extra && <div className="mt-auto border-t border-line px-4 py-4 sm:px-5">{extra}</div>}
     </article>
   );
 }

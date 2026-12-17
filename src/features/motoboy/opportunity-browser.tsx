@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/ui/states";
 import { OpportunityCard, OpportunityStatusBadge, PayChips } from "@/features/opportunities/opportunity-card";
 import { StoreLocationMedia } from "@/features/stores/store-location-media";
 import { modalityLabels, type Modality, type Opportunity } from "@/features/opportunities/model";
+import { normalizeSearch } from "@/lib/utils/text";
 import { useMotoboyDemo } from "./motoboy-demo-context";
 
 type ModalityFilter = "todas" | Modality;
@@ -23,8 +24,10 @@ export function OpportunityBrowser({ limit }: { limit?: number }) {
   const [showClosed, setShowClosed] = useState(false);
   const [selected, setSelected] = useState<Opportunity | null>(null);
 
-  const neighborhoods = [...new Set(opportunities.map((o) => o.neighborhood))].sort();
-  const list = opportunities.filter((o) =>
+  // "Lojas da sua região": mesma UF e cidade do perfil (a demonstração também tem lojas em outra UF, para o mapa).
+  const regional = opportunities.filter((o) => o.state === profile.state && normalizeSearch(o.city) === normalizeSearch(profile.city));
+  const neighborhoods = [...new Set(regional.map((o) => o.neighborhood))].sort();
+  const list = regional.filter((o) =>
     (modality === "todas" || o.modality === modality)
     && (!neighborhood || o.neighborhood === neighborhood)
     && (showClosed || o.status === "aberta"));
@@ -80,7 +83,7 @@ export function OpportunityBrowser({ limit }: { limit?: number }) {
   );
 }
 
-function OpportunityDetail({ opportunity: o, onClose }: { opportunity: Opportunity | null; onClose: () => void }) {
+export function OpportunityDetail({ opportunity: o, onClose }: { opportunity: Opportunity | null; onClose: () => void }) {
   const { interestStoreIds, toggleInterest } = useMotoboyDemo();
   if (!o) return null;
   const inQueue = interestStoreIds.has(o.storeId);

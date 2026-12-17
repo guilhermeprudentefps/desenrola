@@ -89,18 +89,19 @@ Formato: data — decisão — motivo. Pendências de produto ficam na seção f
 - Planos: Mensal R$ 59,99; Anual R$ 480,00, com os mesmos recursos. Exibir "Equivale a R$ 40,00/mês" + "cobrança anual de R$ 480,00". Motoboys são gratuitos.
 - Fila de interesse nos dois planos, sem prioridade por ordem de entrada.
 - Sem chat interno obrigatório. Um clique de contato não é uma contratação.
+- 2026-12-17 — Selo "Assinante Anual" só com plano anual ativo e período vigente (mensal, vencida, cancelada ou inadimplente: sem selo), derivado do estado real no servidor. Ordem das lojas para o motoboy: anual ativa → mensal ativa → distância crescente, igual no mapa e na lista. Sem visualizações, avaliações ou outros critérios.
 
 ## Pendentes — NÃO presumir (spec v2.0, §25 + técnicas)
 
 1. Prazo padrão de expiração das oportunidades. A republicação já foi decidida (03A.1).
 2. Verificação de identidade do lojista. CNPJ já decidido: opcional, único quando informado, numérico ou alfanumérico (2026-12-07).
-3. Quais dados de endereço comercial são públicos.
-4. Nível de localização usado para a distância dos motoboys: centroide do bairro? CEP?
+3. Quais dados de endereço comercial são públicos. → **Decidido em 2026-12-17 (pedido do responsável): o motoboy com conta ativa vê o endereço comercial completo (rua, número, complemento, CEP) e o endereço de retirada, quando houver, ao abrir uma oportunidade ABERTA de loja pública, sem precisar demonstrar interesse. No mapa e na busca, só a posição aproximada do bairro.** Implementação depende da migration `20261217000100_geo_ranking` (preparada, não aplicada).
+4. Nível de localização usado para a distância dos motoboys: centroide do bairro? CEP? → **Decidido em 2026-12-17 (pedido do responsável): centroide do bairro cadastrado, sem GPS, sem rastreamento e sem endereço residencial. Raio máximo de 30 km a partir da loja. Sem coordenada confiável, a distância fica indisponível.** A fonte das coordenadas segue pendente com o item 9 (proposta em `docs/PROPOSTA-MAPAS-RANKING.md`).
 5. Reembolso e política comercial de cancelamento. Renovação, inadimplência sem carência e não renovação na exclusão já foram decididas.
 6. Meios de pagamento e provedor.
 7. Limites operacionais de publicação, contato e regularização (uso justo).
 8. Política de moderação, denúncias, bloqueio e recuperação de contas.
-9. Provedor de mapas e geocodificação.
+9. Provedor de mapas e geocodificação. → Parcial (2026-12-17): mapa esquemático próprio, sem provedor, sem chave e sem custo. Fonte dos centroides (IBGE/OSM), worker de geocodificação do endereço comercial e eventual mapa com ruas seguem pendentes (`docs/PROPOSTA-MAPAS-RANKING.md`, §7 e §8).
 10. Provedor de push: Web Push nativo (VAPID) ou serviço terceiro.
 11. Idade mínima do motoboy e regras para menores (LGPD).
 12. Textos e versão inicial dos Termos de Uso e da Política de Privacidade.
@@ -116,7 +117,7 @@ Formato: data — decisão — motivo. Pendências de produto ficam na seção f
 |---|---|
 | 1. Prazo de expiração | `expires_at` opcional, sem prazo padrão. `expire_due_opportunities()` pronta, sem agendamento (cron na 03B ou depois). |
 | 2. Identidade | `store_private.cnpj` opcional e único quando informado (índice único parcial), numérico ou alfanumérico na forma canônica. Sem campos de verificação de identidade. |
-| 3. Endereço público | Endereço inteiro em `store_private`. Torná-lo público exige coluna ou view nova. |
+| 3. Endereço público | Decidido: exposto só por `get_opportunity_address` (oportunidade aberta, loja pública). Migration preparada, não aplicada. |
 | 4. Localização | Sem coordenadas no schema; o mapa da Fase 06 depende disso. |
 | 6. Provedor | `provider` em texto, com ids externos. A fila `provider_action_requests` está pronta, mas não há integração. |
 | 7. Limites | Chaves em `app_settings` com valor nulo. |

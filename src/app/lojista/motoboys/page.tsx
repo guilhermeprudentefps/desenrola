@@ -10,8 +10,10 @@ import { ContactActions } from "@/features/contacts/contact-actions";
 import { signCourierPhotos } from "@/features/courier/queries";
 import { CourierCard, type CourierCardData } from "@/features/couriers/courier-card";
 import { BillingGate } from "@/features/lojista/billing-gate";
+import { CourierMapResults, type MapCourier } from "@/features/lojista/courier-map-results";
 import { requireRole } from "@/lib/auth/dal";
 import { ONBOARDING_ROUTE } from "@/lib/auth/routes";
+import { searchCouriersNearby } from "@/lib/supabase/geo-rpc";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Motoboys — Lojista" };
@@ -19,7 +21,11 @@ export const metadata: Metadata = { title: "Motoboys — Lojista" };
 const PAGE = 24;
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v.trim().slice(0, 80) : "");
 
-/** Busca real (`search_couriers`): cidade obrigatória, bairro opcional; exige acesso pago no banco. */
+/**
+ * Busca real (`search_couriers`): cidade obrigatória, bairro opcional; exige acesso pago no banco.
+ * Acima dela, com a migration `20261217000100_geo_ranking` aplicada, o mapa de disponíveis em até
+ * 30 km da loja ativa (`search_couriers_nearby`). Sem a migration, a seção não aparece.
+ */
 export default async function Page({ searchParams }: PageProps<"/lojista/motoboys">) {
   await requireRole("lojista");
   const { stores, current: store } = await getCurrentStore();
@@ -45,6 +51,20 @@ export default async function Page({ searchParams }: PageProps<"/lojista/motoboy
     p_only_available: onlyAvailable, p_limit: PAGE + 1, p_offset: page * PAGE,
   });
   if (error) console.error(`[busca] erro ${error.code ?? "desconhecido"}`);
+  // Mapa de 30 km só na primeira página da busca e só para loja com acesso pago (o banco confere de novo).
+  const nearby = page === 0 && store.paid ? await searchCouriersNearby(supabase, store.id) : null;
+  if (nearby?.status === "error") console.error(`[busca 30 km] erro ${nearby.code}`);
+  const nearbyRows = nearby?.status === "ok" ? nearby.data ?? [] : null;
+  const nearbyPhotos = nearbyRows ? await signCourierPhotos(nearbyRows.map((c) => c.photo_path)) : new Map<string, string>();
+  const mapCouriers: MapCourier[] = (nearbyRows ?? []).map((c) => ({
+    id: c.user_id, displayName: c.display_name, age: c.age, photoUrl: c.photo_path ? nearbyPhotos.get(c.photo_path) ?? null : null,
+    neighborhood: c.neighborhood, city: c.city, state: c.state, servedNeighborhoods: c.served_neighborhoods ?? [], skills: c.skills ?? [],
+    hasPhone: c.has_phone, hasWhatsapp: c.has_whatsapp,
+    distanceKm: c.distance_km === null ? null : Number(c.distance_km),
+    position: c.lat !== null && c.lng !== null ? { lat: c.lat, lng: c.lng } : null,
+  }));
+  const nearbyOrigin = nearbyRows?.[0] && nearbyRows[0].origin_lat !== null && nearbyRows[0].origin_lng !== null
+    ? { lat: nearbyRows[0].origin_lat, lng: nearbyRows[0].origin_lng } : null;
   const rows = (data ?? []) as CourierCardData[];
   const results = rows.slice(0, PAGE);
   const hasMore = rows.length > PAGE;
@@ -54,6 +74,16 @@ export default async function Page({ searchParams }: PageProps<"/lojista/motoboy
   return (
     <>
       <PageHeader title="Buscar motoboys" description={`Região da loja ativa: ${store.state}. Disponíveis aparecem primeiro.`} action={<ButtonLink href="/lojista/regiao" variant="ghost" size="sm"><MapPin className="size-4" aria-hidden /> Motoboys por bairro</ButtonLink>} />
+      {nearbyRows && (
+        <CourierMapResults
+          couriers={mapCouriers}
+          origin={nearbyOrigin}
+          originPrecision={nearbyRows[0]?.origin_precision ?? null}
+          storeName={store.name}
+          storeNeighborhood={store.neighborhood}
+        />
+      )}
+      {nearbyRows && <h2 className="mb-3 text-lg font-bold">Buscar por cidade e bairro</h2>}
       <form role="search" method="get" className="mb-6 grid gap-3 rounded-card border border-line bg-white p-4 shadow-card min-[360px]:grid-cols-2 md:grid-cols-[1fr_1fr_auto_auto] md:items-end">
         <InputField label={`Cidade (${store.state})`} name="cidade" defaultValue={city} required />
         <InputField label="Bairro" name="bairro" defaultValue={neighborhood} placeholder="Todos os bairros" />

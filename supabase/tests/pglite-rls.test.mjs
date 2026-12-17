@@ -131,7 +131,9 @@ await ok("Nenhuma coluna de senha/hash em public", async () => (await q(`select 
 // ---------------------------------------------------------------- Schema privado
 console.log("\n== Schema privado e funções expostas");
 const ALLOW = ["admin_resolve_payment_conflict", "admin_resolve_report", "admin_set_account_status", "close_opportunity", "get_courier_card", "get_my_deletion_request",
-  "list_my_stores", "request_account_deletion", "request_contact", "request_recovery", "search_couriers"].sort();
+  "list_my_stores", "request_account_deletion", "request_contact", "request_recovery", "search_couriers",
+  // Proposta de mapas/ranking (20261217000100): 3 RPCs novas, só se o arquivo estiver presente.
+  ...(files.some((f) => path.basename(f).startsWith("20261217000100")) ? ["get_opportunity_address", "search_couriers_nearby", "search_stores_ranked"] : [])].sort();
 await ok("Funções de public executáveis por anon/authenticated = lista fechada", async () => {
   const r = await q(`select distinct p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
     where n.nspname='public' and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))`);
@@ -160,9 +162,10 @@ await su();
 const PUB_TABLES = (await relsOf(["public"], "'r','p'")).map((r) => r.t);
 const PRIV_TABLES = (await relsOf(["private"], "'r','p'")).map((r) => r.t);
 const HAS_FILE = (prefix) => files.some((f) => path.basename(f).startsWith(prefix));
-const EXPECTED_PRIV = ["private.app_settings", "private.retention_policies", ...(HAS_FILE("20261208000300") ? ["private.worker_claims"] : [])].sort();
+const EXPECTED_PRIV = ["private.app_settings", "private.retention_policies", ...(HAS_FILE("20261208000300") ? ["private.worker_claims"] : []),
+  ...(HAS_FILE("20261217000100") ? ["private.neighborhood_centroids", "private.store_geo"] : [])].sort();
 await ok(`inventário: ${PUB_TABLES.length} tabelas em public, ${PRIV_TABLES.length} em private (exatas), 2 views`, async () =>
-  PUB_TABLES.length === 28 && JSON.stringify(PRIV_TABLES) === JSON.stringify(EXPECTED_PRIV) && (await relsOf(["public"], "'v'")).length === 2);
+  PUB_TABLES.length === 28 + (HAS_FILE("20261217000100") ? 1 : 0) && JSON.stringify(PRIV_TABLES) === JSON.stringify(EXPECTED_PRIV) && (await relsOf(["public"], "'v'")).length === 2);
 for (const t of ["public.audit_logs", "public.payment_provider_events", "public.provider_event_applications", "public.payments",
   "public.payment_conflicts", "public.subscription_status_history", "public.account_deletion_requests", "public.account_deletion_files"]) {
   await ok(`service_role NÃO executa TRUNCATE em ${t}`, async () => /permission denied/.test(await tryAs("service_role", `truncate ${t}`)));
@@ -246,7 +249,10 @@ const RPC_SIGS = ["admin_resolve_payment_conflict(p_conflict_id bigint, p_status
   "admin_resolve_report(p_report_id uuid, p_status report_status, p_notes text)",
   "admin_set_account_status(p_profile_id uuid, p_status account_status, p_reason text)",
   "close_opportunity(p_opportunity_id uuid)", "get_courier_card(p_user_id uuid)", "get_my_deletion_request()",
-  "list_my_stores()", "request_account_deletion()", "request_contact(p_target_kind contact_target, p_target_id uuid, p_channel contact_channel, p_context contact_context, p_opportunity_id uuid, p_actor_store_id uuid)", "request_recovery(p_subscription_id uuid)", "search_couriers(p_state text, p_city text, p_neighborhood text, p_only_available boolean, p_limit integer, p_offset integer)"];
+  "list_my_stores()", "request_account_deletion()", "request_contact(p_target_kind contact_target, p_target_id uuid, p_channel contact_channel, p_context contact_context, p_opportunity_id uuid, p_actor_store_id uuid)", "request_recovery(p_subscription_id uuid)", "search_couriers(p_state text, p_city text, p_neighborhood text, p_only_available boolean, p_limit integer, p_offset integer)",
+  ...(HAS_FILE("20261217000100") ? ["get_opportunity_address(p_opportunity_id uuid)",
+    "search_couriers_nearby(p_store_id uuid, p_radius_km double precision, p_limit integer)",
+    "search_stores_ranked(p_state text, p_city text, p_neighborhoods text[], p_only_open boolean, p_only_searching boolean, p_limit integer, p_offset integer)"] : [])];
 for (const role of ["anon", "authenticated"]) {
   await ok(`RPCs de public executáveis por ${role} = allowlist exata com assinaturas`, async () => {
     const got = (await q(`select p.proname||'('||pg_get_function_identity_arguments(p.oid)||')' s from pg_proc p join pg_namespace n on n.oid=p.pronamespace
@@ -264,6 +270,14 @@ await ok("funções de private executáveis por anon = exatamente store_is_publi
 const ALLOW_URL = new URL("./privileges.allowlist.json", import.meta.url);
 const ALLOW_PRIVS = fs.existsSync(ALLOW_URL) ? JSON.parse(fs.readFileSync(ALLOW_URL, "utf8"))
   : Object.fromEntries(APP_ROLES.map((r) => [r, { table: [], column: [] }]));
+// Proposta 20261217000100 (mapas/ranking): GRANTs novos, revisados e documentados em docs/PROPOSTA-MAPAS-RANKING.md.
+// Ficam fora do JSON para que ele continue descrevendo o banco sem a proposta.
+if (HAS_FILE("20261217000100")) {
+  ALLOW_PRIVS.authenticated.table.push("public.opportunity_pickups:DELETE", "public.opportunity_pickups:SELECT");
+  ALLOW_PRIVS.authenticated.column.push("public.courier_profiles.served_neighborhoods:INSERT", "public.courier_profiles.served_neighborhoods:UPDATE",
+    "public.opportunity_pickups.opportunity_id:INSERT", "public.opportunity_pickups.pickup_address:INSERT", "public.opportunity_pickups.pickup_address:UPDATE");
+  ALLOW_PRIVS.service_role.table.push("public.opportunity_pickups:MAINTAIN");
+}
 const privMatrix = async (role) => {
   const tbl = (await q(`select n.nspname||'.'||c.relname||':'||a.privilege_type x from pg_class c join pg_namespace n on n.oid=c.relnamespace
       cross join lateral aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a
