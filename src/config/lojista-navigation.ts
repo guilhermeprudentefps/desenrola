@@ -4,7 +4,7 @@ import {
 
 /**
  * Navegação da área REAL do lojista (painel de gestão), agrupada por tarefa.
- * A demonstração (`/demo/lojista`) continua usando `navigation.lojista` de `navigation.ts`.
+ * A demonstração (`/demo/lojista`) usa os mesmos itens com o prefixo `/demo` (LojistaShell `root`).
  * `mobile`: aparece na barra inferior do celular; o resto fica no menu completo.
  * `exact`: só fica ativo na rota exata (evita "Minhas oportunidades" ativo em "Criar oportunidade").
  */
