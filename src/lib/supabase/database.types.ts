@@ -1826,6 +1826,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_store_entitlements: {
+        Args: { p_store_ids: string[] }
+        Returns: {
+          active_plan: Database["public"]["Enums"]["subscription_plan"] | null
+          free_trial_ends_at: string | null
+          has_paid_access: boolean
+          store_id: string
+        }[]
+      }
       close_opportunity: {
         Args: { p_opportunity_id: string }
         Returns: undefined
@@ -1850,6 +1859,23 @@ export type Database = {
       get_my_deletion_request: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      my_store_access: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          demo_until: string | null
+          has_paid_access: boolean
+          store_id: string
+        }[]
+      }
+      my_store_entitlements: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active_plan: Database["public"]["Enums"]["subscription_plan"] | null
+          free_trial_ends_at: string | null
+          has_paid_access: boolean
+          store_id: string
+        }[]
       }
       list_my_stores: {
         Args: Record<PropertyKey, never>

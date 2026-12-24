@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { logServerError } from "@/lib/observability/log";
 
 /**
  * Leituras do painel administrativo. Sessão do admin + RLS (`private.is_admin()`):
@@ -126,6 +127,23 @@ export async function getPaidStoreIds(storeIds: string[]) {
   const now = Date.now();
   const ok = new Set((subs ?? []).filter((s) => s.status === "ativa" && s.current_period_end && new Date(s.current_period_end).getTime() > now).map((s) => s.id));
   return new Set((cov ?? []).filter((c) => ok.has(c.subscription_id)).map((c) => c.store_id));
+}
+
+/**
+ * Fim do teste gratuito por loja (só lojas com o teste valendo agora). O banco confere o papel de
+ * admin. Sem a proposta 20261224000100 aplicada (função inexistente): mapa vazio.
+ */
+export async function getFreeTrialEnds(storeIds: string[]) {
+  const ends = new Map<string, string>();
+  if (storeIds.length === 0) return ends;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_store_entitlements", { p_store_ids: storeIds.slice(0, 200) });
+  if (error) {
+    if (error.code !== "PGRST202" && error.code !== "42883") logServerError("admin.store_entitlements", error);
+    return ends;
+  }
+  for (const r of data ?? []) if (r.has_paid_access && r.free_trial_ends_at) ends.set(r.store_id, r.free_trial_ends_at);
+  return ends;
 }
 
 export async function getStoreDetail(id: string) {

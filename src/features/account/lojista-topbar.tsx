@@ -16,5 +16,5 @@ export async function LojistaTopbar() {
   }
   const { stores, current } = result;
   if (!current) return null;
-  return <LiveStoreSwitcher stores={stores.map((s) => ({ id: s.id, name: s.name, paid: s.paid }))} currentId={current.id} />;
+  return <LiveStoreSwitcher stores={stores.map((s) => ({ id: s.id, name: s.name, paid: s.paid, trial: s.paid && !s.plan && Boolean(s.trialUntil), accessStatus: s.accessStatus }))} currentId={current.id} />;
 }

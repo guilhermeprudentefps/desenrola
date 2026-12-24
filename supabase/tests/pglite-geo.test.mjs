@@ -85,8 +85,10 @@ await db.exec(`
 `);
 
 // ---------------------------------------------------------------- Migrations (+ propostas em revisão)
-console.log("\n== Migrations + propostas (ignora o acesso de demonstração 20261215000100)");
-const files = dirs.flatMap((d) => fs.readdirSync(d).filter((f) => f.endsWith(".sql") && !f.startsWith("20261215000100")).map((f) => path.join(d, f)))
+// Ignora também o teste gratuito (20261224000100): é posterior à geo e tem suíte própria
+// (pglite-trial.test.mjs); aqui o rollback da geo precisa do estado da geo sozinha.
+console.log("\n== Migrations + propostas (ignora 20261215000100 demonstração e 20261224000100 teste gratuito)");
+const files = dirs.flatMap((d) => fs.readdirSync(d).filter((f) => f.endsWith(".sql") && !f.startsWith("20261215000100") && !f.startsWith("20261224000100")).map((f) => path.join(d, f)))
   .sort((a, b) => path.basename(a).localeCompare(path.basename(b)));
 console.log("  arquivos: " + files.map((f) => path.basename(f)).join(", "));
 if (!files.some((f) => path.basename(f).startsWith("20261217000100"))) { console.log("  ✗ proposta geo ausente"); process.exit(1); }

@@ -88,8 +88,14 @@ await db.exec(`
 
 // ---------------------------------------------------------------- Migrations
 console.log("\n== Migrations (ordem, check_function_bodies, RLS a cada passo)");
-const files = dirs.flatMap((d) => fs.readdirSync(d).filter((f) => f.endsWith(".sql")).map((f) => path.join(d, f)))
+const allFiles = dirs.flatMap((d) => fs.readdirSync(d).filter((f) => f.endsWith(".sql")).map((f) => path.join(d, f)))
   .sort((a, b) => path.basename(a).localeCompare(path.basename(b)));
+// O teste gratuito (20261224000100) e a demonstração (20261215000100) redefinem a mesma função
+// (private.store_has_paid_access): aplicadas juntas, a última apaga a regra da outra. Com o
+// teste gratuito presente, a demonstração fica de fora (não aplicada no banco; ver docs).
+const trialPresent = allFiles.some((f) => path.basename(f).startsWith("20261224000100"));
+const files = trialPresent ? allFiles.filter((f) => !path.basename(f).startsWith("20261215000100")) : allFiles;
+if (trialPresent && files.length !== allFiles.length) console.log("  (20261215000100_demo_access ignorada: conflita com 20261224000100_free_trial)");
 console.log("  arquivos: " + files.map((f) => path.basename(f)).join(", "));
 const tableMigration = new Map();
 for (const [i, fp] of files.entries()) {
@@ -132,8 +138,12 @@ await ok("Nenhuma coluna de senha/hash em public", async () => (await q(`select 
 console.log("\n== Schema privado e funções expostas");
 const ALLOW = ["admin_resolve_payment_conflict", "admin_resolve_report", "admin_set_account_status", "close_opportunity", "get_courier_card", "get_my_deletion_request",
   "list_my_stores", "request_account_deletion", "request_contact", "request_recovery", "search_couriers",
+  // Acesso de demonstração: RPC do titular (só as próprias lojas), só se a migration estiver presente.
+  ...(files.some((f) => path.basename(f).startsWith("20261215000100")) ? ["my_store_access"] : []),
   // Proposta de mapas/ranking (20261217000100): 3 RPCs novas, só se o arquivo estiver presente.
-  ...(files.some((f) => path.basename(f).startsWith("20261217000100")) ? ["get_opportunity_address", "search_couriers_nearby", "search_stores_ranked"] : [])].sort();
+  ...(files.some((f) => path.basename(f).startsWith("20261217000100")) ? ["get_opportunity_address", "search_couriers_nearby", "search_stores_ranked"] : []),
+  // Teste gratuito (20261224000100): leitura do próprio titular e do admin.
+  ...(files.some((f) => path.basename(f).startsWith("20261224000100")) ? ["admin_store_entitlements", "my_store_entitlements"] : [])].sort();
 await ok("Funções de public executáveis por anon/authenticated = lista fechada", async () => {
   const r = await q(`select distinct p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
     where n.nspname='public' and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))`);
@@ -163,7 +173,9 @@ const PUB_TABLES = (await relsOf(["public"], "'r','p'")).map((r) => r.t);
 const PRIV_TABLES = (await relsOf(["private"], "'r','p'")).map((r) => r.t);
 const HAS_FILE = (prefix) => files.some((f) => path.basename(f).startsWith(prefix));
 const EXPECTED_PRIV = ["private.app_settings", "private.retention_policies", ...(HAS_FILE("20261208000300") ? ["private.worker_claims"] : []),
-  ...(HAS_FILE("20261217000100") ? ["private.neighborhood_centroids", "private.store_geo"] : [])].sort();
+  ...(HAS_FILE("20261215000100") ? ["private.demo_access_grants"] : []),
+  ...(HAS_FILE("20261217000100") ? ["private.neighborhood_centroids", "private.store_geo"] : []),
+  ...(HAS_FILE("20261224000100") ? ["private.free_trial_campaign"] : [])].sort();
 await ok(`inventário: ${PUB_TABLES.length} tabelas em public, ${PRIV_TABLES.length} em private (exatas), 2 views`, async () =>
   PUB_TABLES.length === 28 + (HAS_FILE("20261217000100") ? 1 : 0) && JSON.stringify(PRIV_TABLES) === JSON.stringify(EXPECTED_PRIV) && (await relsOf(["public"], "'v'")).length === 2);
 for (const t of ["public.audit_logs", "public.payment_provider_events", "public.provider_event_applications", "public.payments",
@@ -239,8 +251,14 @@ await ok("migration 12 preserva as funções SECURITY DEFINER e o EXECUTE do ser
          'complete_provider_action','expire_due_opportunities','anonymize_account','anonymize_store','mark_deletion_file','mark_deletion_auth_banned',
          'record_deletion_failure','complete_storage_cleanup')) e
     from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private')`);
-  // nº de SECURITY DEFINER no catálogo = nº declarado nos arquivos de migration (nenhuma perdida/alterada)
-  const declared = files.map((fp) => fs.readFileSync(fp, "utf8")).join("\n").match(/^\s*security definer\s*$/gim).length;
+  // nº de SECURITY DEFINER no catálogo = nº de funções (nome + argumentos) declaradas assim nos arquivos.
+  // `create or replace` de uma função existente conta uma vez só (ex.: 20261215000100_demo_access).
+  const sources = files.map((fp) => fs.readFileSync(fp, "utf8")).join("\n");
+  const secdef = new Set();
+  for (const m of sources.matchAll(/create\s+(?:or\s+replace\s+)?function\s+([\w.]+)\s*\(([^)]*)\)([\s\S]*?)\$\$/gi)) {
+    if (/^\s*security definer\s*$/im.test(m[3])) secdef.add(`${m[1].toLowerCase()}(${m[2].replace(/\s+/g, " ").trim().toLowerCase()})`);
+  }
+  const declared = secdef.size;
   if (r.d !== declared) throw new Error(`catálogo ${r.d} ≠ arquivos ${declared}`);
   return r.e === true;
 });
@@ -250,9 +268,11 @@ const RPC_SIGS = ["admin_resolve_payment_conflict(p_conflict_id bigint, p_status
   "admin_set_account_status(p_profile_id uuid, p_status account_status, p_reason text)",
   "close_opportunity(p_opportunity_id uuid)", "get_courier_card(p_user_id uuid)", "get_my_deletion_request()",
   "list_my_stores()", "request_account_deletion()", "request_contact(p_target_kind contact_target, p_target_id uuid, p_channel contact_channel, p_context contact_context, p_opportunity_id uuid, p_actor_store_id uuid)", "request_recovery(p_subscription_id uuid)", "search_couriers(p_state text, p_city text, p_neighborhood text, p_only_available boolean, p_limit integer, p_offset integer)",
+  ...(HAS_FILE("20261215000100") ? ["my_store_access()"] : []),
   ...(HAS_FILE("20261217000100") ? ["get_opportunity_address(p_opportunity_id uuid)",
     "search_couriers_nearby(p_store_id uuid, p_radius_km double precision, p_limit integer)",
-    "search_stores_ranked(p_state text, p_city text, p_neighborhoods text[], p_only_open boolean, p_only_searching boolean, p_limit integer, p_offset integer)"] : [])];
+    "search_stores_ranked(p_state text, p_city text, p_neighborhoods text[], p_only_open boolean, p_only_searching boolean, p_limit integer, p_offset integer)"] : []),
+  ...(HAS_FILE("20261224000100") ? ["admin_store_entitlements(p_store_ids uuid[])", "my_store_entitlements()"] : [])];
 for (const role of ["anon", "authenticated"]) {
   await ok(`RPCs de public executáveis por ${role} = allowlist exata com assinaturas`, async () => {
     const got = (await q(`select p.proname||'('||pg_get_function_identity_arguments(p.oid)||')' s from pg_proc p join pg_namespace n on n.oid=p.pronamespace
@@ -916,6 +936,13 @@ await ok("Acesso: nenhuma função de acesso, política RLS ou view lê a tabela
 });
 await ok("Acesso: store_has_paid_access depende só de assinatura 'ativa' + cobertura (corpo da função)", async () => {
   await su(); const src = (await one(`select prosrc from pg_proc where oid='private.store_has_paid_access'::regproc`)).prosrc;
+  if (HAS_FILE("20261224000100")) {
+    // Teste gratuito: a parte de assinatura foi separada em store_has_active_subscription (mesma
+    // condição); a alternativa é o teste gratuito. Nenhuma das duas lê pagamentos.
+    const sub = (await one(`select prosrc from pg_proc where oid='private.store_has_active_subscription'::regproc`)).prosrc;
+    return !/payment/i.test(src) && !/payment/i.test(sub) && /store_has_active_subscription/.test(src) && /owner_free_trial_until/.test(src)
+      && /s\.status = 'ativa'/.test(sub) && /store_billing_coverage/.test(sub);
+  }
   return !/payment/i.test(src) && /s\.status = 'ativa'/.test(src) && /store_billing_coverage/.test(src);
 });
 let subL5, cfL5;
@@ -1473,6 +1500,52 @@ if (HAS_FILE("20261208000300")) {
     await su(); await q(`delete from private.worker_claims where queue='account_deletion'`);
     await q(`update account_deletion_requests set stage='concluida', completed_at=now() where id=$1`, [DEL.wc.req]);
     return !byReq(await claimDel("worker-D"), "wc");
+  });
+}
+
+// ---------------------------------------------------------------- Acesso de demonstração (20261215000100)
+if (HAS_FILE("20261215000100")) {
+  console.log("\n== Acesso de demonstração (homologação)");
+  await su();
+  const subsBefore = (await one(`select count(*)::int n from subscriptions`)).n;
+  const covBefore = (await one(`select count(*)::int n from store_billing_coverage`)).n;
+  await ok("chave demo_access_enabled existe e começa DESLIGADA", async () => (await one(`select value from private.app_settings where key='demo_access_enabled'`)).value === false);
+  await ok("liberação com prazo acima de 30 dias é rejeitada", async () =>
+    /demo_access_grants_window/.test(await tryAs("postgres", `insert into private.demo_access_grants (store_id, reason, expires_at) values ($1,'teste', now() + interval '31 days')`, [S.l5a])));
+  await su(); await q(`insert into private.demo_access_grants (store_id, reason, expires_at) values ($1,'Demonstração para homologação', now() + interval '7 days')`, [S.l5a]);
+  await as(A.l5);
+  await denied("chave desligada + liberação: lojista continua sem busca paga", () => q(`select * from search_couriers('SP','São Paulo')`), /Assinatura/);
+  await anon();
+  await ok("chave desligada + liberação: loja continua oculta", async () => (await q(`select id from public_stores where id=$1`, [S.l5a])).length === 0);
+  for (const role of ["anon", "authenticated"]) {
+    await ok(`${role} não lê liberações de demonstração`, async () => /permission denied/.test(await tryAs(role, `select * from private.demo_access_grants`)));
+    await ok(`${role} não grava liberações de demonstração`, async () => /permission denied/.test(await tryAs(role, `insert into private.demo_access_grants (store_id, reason, expires_at) values ($1,'x', now() + interval '1 day')`, [S.l5a])));
+    await ok(`${role} não executa demo_access_active`, async () => /permission denied/.test(await tryAs(role, `select private.demo_access_active($1)`, [S.l5a])));
+  }
+  await ok("authenticated não liga a chave de demonstração", async () => /permission denied/.test(await tryAs("authenticated", `update private.app_settings set value='true' where key='demo_access_enabled'`)));
+  await su(); await q(`update private.app_settings set value='true'::jsonb where key='demo_access_enabled'`);
+  await as(A.l5);
+  await ok("chave ligada + liberação válida: lojista busca motoboys", async () => (await q(`select * from search_couriers('SP','São Paulo')`)).length > 0);
+  await ok("my_store_access: dono vê acesso pago e prazo da demonstração", async () => {
+    const r = await q(`select * from my_store_access()`); const x = r.find((y) => y.store_id === S.l5a);
+    return x && x.has_paid_access === true && x.demo_until !== null;
+  });
+  await as(A.l1);
+  await ok("my_store_access: só lojas do próprio titular", async () => (await q(`select store_id from my_store_access()`)).every((r) => r.store_id !== S.l5a));
+  await ok("anon não executa my_store_access", async () => /permission denied/.test(await tryAs("anon", `select * from my_store_access()`)));
+  await anon();
+  await ok("chave ligada + liberação válida: loja aparece ao público", async () => (await q(`select id from public_stores where id=$1`, [S.l5a])).length === 1);
+  await ok("sem liberação, outra loja sem assinatura continua oculta (não é global)", async () => (await q(`select id from public_stores where id=$1`, [S.l3b])).length === 0);
+  await su(); await q(`update private.demo_access_grants set created_at = now() - interval '2 days', expires_at = now() - interval '1 day' where store_id=$1`, [S.l5a]);
+  await anon();
+  await ok("liberação expirada: loja volta a ficar oculta", async () => (await q(`select id from public_stores where id=$1`, [S.l5a])).length === 0);
+  await su();
+  await ok("assinaturas e coberturas intocadas pela demonstração", async () =>
+    (await one(`select count(*)::int n from subscriptions`)).n === subsBefore && (await one(`select count(*)::int n from store_billing_coverage`)).n === covBefore);
+  await ok("limpeza: remove liberações e desliga a chave", async () => {
+    await q(`delete from private.demo_access_grants`);
+    await q(`update private.app_settings set value='false'::jsonb where key='demo_access_enabled'`);
+    return (await one(`select count(*)::int n from private.demo_access_grants`)).n === 0;
   });
 }
 

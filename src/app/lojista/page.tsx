@@ -49,6 +49,9 @@ export default async function Page() {
   // Avisos derivados do estado real da loja (nada fictício).
   const notices: { tone: "warning" | "info"; title: string; text: string; href: string; cta: string }[] = [];
   if (access.kind === "sem_assinatura") notices.push({ tone: "warning", title: "Loja oculta para motoboys", text: "Sem assinatura ativa, a loja não aparece nas buscas, não publica oportunidades e não recebe interessados. Encerrar oportunidades continua permitido.", href: "/lojista/assinatura", cta: "Ver planos" });
+  if (access.kind === "nao_confirmado") notices.push({ tone: "warning", title: access.label, text: access.detail, href: "/lojista/assinatura", cta: "Ver assinatura" });
+  if (access.kind === "teste_gratuito") notices.push({ tone: "info", title: `${access.label} até ${access.until}`, text: access.detail, href: "/lojista/assinatura", cta: "Ver planos" });
+  if (access.kind === "demonstracao") notices.push({ tone: "info", title: "Loja de demonstração", text: access.detail, href: "/lojista/assinatura", cta: "Ver detalhes" });
   if (!logoUrl || photoCount === 0) notices.push({ tone: "info", title: "Complete o perfil da loja", text: `${!logoUrl ? "Falta o logotipo" : "Faltam fotos"}. Logo e fotos ajudam o motoboy a reconhecer o estabelecimento.`, href: "/lojista/estabelecimento", cta: "Meu estabelecimento" });
   if (paid && store.is_searching && open.length === 0) notices.push({ tone: "info", title: "Procurando, mas sem oportunidade aberta", text: "Sua loja avisa que está procurando motoboys. Publicar uma oportunidade com turno e remuneração atrai interessados.", href: "/lojista/oportunidades/nova", cta: "Criar oportunidade" });
 
@@ -244,6 +247,6 @@ export default async function Page() {
 }
 
 function AccessBadge({ kind, label }: { kind: ReturnType<typeof storeAccess>["kind"]; label: string }) {
-  const tone = kind === "assinatura" ? "success" : "neutral";
+  const tone = kind === "assinatura" ? "success" : kind === "demonstracao" || kind === "teste_gratuito" ? "brand" : "neutral";
   return <Badge tone={tone}>{kind === "assinatura" && <CreditCard className="size-3" aria-hidden />}{label}</Badge>;
 }

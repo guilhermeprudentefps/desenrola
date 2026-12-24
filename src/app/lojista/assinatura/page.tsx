@@ -19,7 +19,7 @@ export default async function Page() {
       <PageHeader title="Planos e assinatura" description="Situação do plano de cada loja, planos disponíveis e histórico de cobrança." />
       <SubscriptionOverview
         currentStoreId={current.id}
-        stores={stores.map((s) => ({ id: s.id, name: s.name, paid: s.paid, plan: s.plan, periodEnd: s.periodEnd }))}
+        stores={stores.map((s) => ({ id: s.id, name: s.name, paid: s.paid, accessStatus: s.accessStatus, plan: s.plan, periodEnd: s.periodEnd, demoUntil: s.demoUntil, trialUntil: s.trialUntil }))}
         data={data}
       />
     </>

@@ -9,7 +9,7 @@ import { callSafely, hardNavigate } from "@/features/auth/safe-action";
 import { selectStoreAction, setStoreSearchingAction, updateStoreAction, type SaveResult } from "./actions";
 
 /** Seletor da loja ativa (mesmo visual da demonstração), gravado em cookie no servidor. */
-export function LiveStoreSwitcher({ stores, currentId }: { stores: { id: string; name: string; paid: boolean }[]; currentId: string }) {
+export function LiveStoreSwitcher({ stores, currentId }: { stores: { id: string; name: string; paid: boolean; trial?: boolean; accessStatus: "confirmed" | "unavailable" }[]; currentId: string }) {
   const [optimisticId, setOptimisticId] = useOptimistic(currentId);
   const [, startTransition] = useTransition();
   const current = stores.find((s) => s.id === optimisticId) ?? stores[0];
@@ -27,7 +27,7 @@ export function LiveStoreSwitcher({ stores, currentId }: { stores: { id: string;
         className="absolute inset-0 cursor-pointer appearance-none rounded-full opacity-0"
         aria-label="Loja ativa"
       >
-        {stores.map((s) => <option key={s.id} value={s.id}>{s.name}{s.paid ? "" : " (sem assinatura)"}</option>)}
+        {stores.map((s) => <option key={s.id} value={s.id}>{s.name}{s.accessStatus !== "confirmed" ? " (acesso não confirmado)" : s.trial ? " (teste gratuito)" : s.paid ? "" : " (sem assinatura)"}</option>)}
       </select>
       <span className="truncate text-sm font-semibold">{current.name}</span>
       <ChevronDown className="pointer-events-none absolute right-3 size-4 text-muted" aria-hidden />

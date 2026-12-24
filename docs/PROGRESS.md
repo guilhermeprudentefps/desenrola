@@ -976,9 +976,9 @@ Commit local consolidando a Etapa 1 (separação de perfis, revisão de textos) 
 
 **Testes:** tsc ✅, ESLint ✅, build ✅; 18 testes unitários das regras; mapas em Chrome headless 29/29; regressão da demonstração; rotas reais protegidas. Detalhes no relatório da etapa.
 
-## Implementação real: mapas, geolocalização e ranking (2026-12-17, migration NÃO aplicada)
+## Implementação real: mapas, geolocalização e ranking (2026-12-17; migration aplicada em 2026-12-23)
 
-**Estado:** código pronto e testado; a integração real **não está concluída**: depende da migration `supabase/proposals/20261217000100_geo_ranking.sql` (preparada, não aplicada). Sem ela, todas as telas caem no comportamento anterior.
+**Estado:** migration `supabase/proposals/20261217000100_geo_ranking.sql` **aplicada no DESENROLA-TESTE em 2026-12-23**, depois de backup cifrado e ensaio com ROLLBACK, pelo executor controlado (verificações V1–V16). `private.neighborhood_centroids` continua **vazia**: mapa e distâncias só aparecem quando os bairros forem carregados.
 
 - Banco (proposta): centroides de bairro e coordenada comercial em `private`, `opportunity_pickups`, `courier_profiles.served_neighborhoods`, RPCs `search_stores_ranked`, `search_couriers_nearby` (raio ≤ 30 km) e `get_opportunity_address`. Desligamento sem perda de dados, religamento e rollback com arquivamento em `supabase/proposals/rollback/`. Revisão final de segurança (banco compartilhado com a produção): `docs/PROPOSTA-MAPAS-RANKING.md`, §10.
 - `/motoboy/buscar`: mapa aproximado e lista sincronizados, selo "Assinante Anual" e ordem anual → mensal → distância, decididos no banco.
@@ -988,3 +988,22 @@ Commit local consolidando a Etapa 1 (separação de perfis, revisão de textos) 
 - Motoboy: editor de bairros atendidos (aparece só depois da migration).
 - Testes: PGlite geo 103/103 (inclui desligar/religar e rollback com arquivamento), RLS 418/418 (com a proposta) e 417/417 (sem ela), unitários 20/20, demonstração 29/29 e 35/35, e2e somente leitura 47/47, 29/29 e 24/24; tsc, ESLint e build sem erros.
 - Revisão do SQL, exposição de dados, custos, lacunas de cobertura, aplicação e rollback: `docs/PROPOSTA-MAPAS-RANKING.md`.
+
+## Teste gratuito global de 7 dias (2026-12-24; migration aplicada)
+
+**Estado:** migration `20261224000100_free_trial` **aplicada no DESENROLA-TESTE em 2026-12-24**, depois de backup cifrado e ensaio com ROLLBACK, pelo executor controlado (29 verificações; janela de travas ≈ 1 s), com a campanha **desligada**. A ativação da campanha é feita à parte, por autorização específica, e o horário fica registrado em `private.free_trial_campaign.activated_at` e na auditoria (`free_trial.activated`).
+
+- **Banco (proposta `20261224000100_free_trial.sql`):**
+  - campanha única em `private.free_trial_campaign`;
+  - `store_has_paid_access` = (assinatura **ou** teste) + travas existentes;
+  - `search_stores_ranked` passa a listar lojas em teste sem plano nem selo;
+  - RPCs `my_store_entitlements` e `admin_store_entitlements`;
+  - scripts de ativação, encerramento e down.
+- **Interface:** "Teste gratuito até dd/mm/aaaa, hh:mm" no painel, no estabelecimento, em "Planos e assinatura", no seletor de loja e no admin → Estabelecimentos.
+- **Testes:**
+  - PGlite do teste gratuito 88/88 (janelas, expiração exata, selo anual, todos os caminhos pagos, privilégios, stop, down);
+  - RLS 398/398 com a proposta e 418/418 sem ela;
+  - geo 103/103;
+  - `tsc`, `eslint` e `next build` ✅.
+- **Contas fictícias de teste (2026-12-24):** 4 lojistas e 5 motoboys, `teste.*@example.com`, nomes "TESTE …", telefones com DDD 20 (inexistente) e localização SP / "Cidade Teste Desenrola", para não cruzar com usuários reais nas buscas (que exigem UF + cidade exatas). Sem assinatura nem pagamento. Credenciais guardadas fora do repositório.
+- **Fora do produto:** a migration de demonstração `20261215000100_demo_access.sql` continua **não aplicada** e não versionada; o código de interface só a usa como alternativa se `my_store_entitlements` não existir (não acontece com esta migration aplicada).

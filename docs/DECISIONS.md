@@ -95,7 +95,7 @@ Formato: data — decisão — motivo. Pendências de produto ficam na seção f
 
 1. Prazo padrão de expiração das oportunidades. A republicação já foi decidida (03A.1).
 2. Verificação de identidade do lojista. CNPJ já decidido: opcional, único quando informado, numérico ou alfanumérico (2026-12-07).
-3. Quais dados de endereço comercial são públicos. → **Decidido em 2026-12-17 (pedido do responsável): o motoboy com conta ativa vê o endereço comercial completo (rua, número, complemento, CEP) e o endereço de retirada, quando houver, ao abrir uma oportunidade ABERTA de loja pública, sem precisar demonstrar interesse. No mapa e na busca, só a posição aproximada do bairro.** Implementação depende da migration `20261217000100_geo_ranking` (preparada, não aplicada).
+3. Quais dados de endereço comercial são públicos. → **Decidido em 2026-12-17 (pedido do responsável): o motoboy com conta ativa vê o endereço comercial completo (rua, número, complemento, CEP) e o endereço de retirada, quando houver, ao abrir uma oportunidade ABERTA de loja pública, sem precisar demonstrar interesse. No mapa e na busca, só a posição aproximada do bairro.** Implementado pela migration `20261217000100_geo_ranking` (aplicada em 2026-12-23).
 4. Nível de localização usado para a distância dos motoboys: centroide do bairro? CEP? → **Decidido em 2026-12-17 (pedido do responsável): centroide do bairro cadastrado, sem GPS, sem rastreamento e sem endereço residencial. Raio máximo de 30 km a partir da loja. Sem coordenada confiável, a distância fica indisponível.** A fonte das coordenadas segue pendente com o item 9 (proposta em `docs/PROPOSTA-MAPAS-RANKING.md`).
 5. Reembolso e política comercial de cancelamento. Renovação, inadimplência sem carência e não renovação na exclusão já foram decididas.
 6. Meios de pagamento e provedor.
@@ -117,7 +117,7 @@ Formato: data — decisão — motivo. Pendências de produto ficam na seção f
 |---|---|
 | 1. Prazo de expiração | `expires_at` opcional, sem prazo padrão. `expire_due_opportunities()` pronta, sem agendamento (cron na 03B ou depois). |
 | 2. Identidade | `store_private.cnpj` opcional e único quando informado (índice único parcial), numérico ou alfanumérico na forma canônica. Sem campos de verificação de identidade. |
-| 3. Endereço público | Decidido: exposto só por `get_opportunity_address` (oportunidade aberta, loja pública). Migration preparada, não aplicada. |
+| 3. Endereço público | Decidido: exposto só por `get_opportunity_address` (oportunidade aberta, loja pública). Migration aplicada em 2026-12-23. |
 | 4. Localização | Sem coordenadas no schema; o mapa da Fase 06 depende disso. |
 | 6. Provedor | `provider` em texto, com ids externos. A fila `provider_action_requests` está pronta, mas não há integração. |
 | 7. Limites | Chaves em `app_settings` com valor nulo. |
@@ -221,3 +221,16 @@ Formato: data — decisão — motivo. Pendências de produto ficam na seção f
 - **Google Places**: preparado e desligado; guarda só `place_id`, nunca a foto; atribuição obrigatória; o lojista confirma o local. Precisa de migration (`stores.google_place_id`) — **aguardando aprovação**.
 - **Pagamentos**: interface independente de provedor; webhook responde 501. A forma de o servidor chamar `private.begin_checkout`/`record_provider_event`/`apply_*` (funções-ponte só para `service_role` ou conexão Postgres dedicada) é decisão de permissão — **aguardando aprovação**.
 - **Novas pendências**: provedor de e-mail/SMTP; hospedagem e domínio.
+
+## Teste gratuito global de 7 dias (aprovado em 2026-12-24; migration aplicada em 2026-12-24)
+
+- **Regra aprovada pelo responsável:** lojistas já cadastrados ganham 7 dias a partir da ativação da campanha. Novos cadastros feitos durante a janela de inscrição (7 dias a partir da ativação) ganham 7 dias a partir do próprio cadastro. O acesso termina sozinho. Vale na homologação **e na produção**, porque as duas usam o mesmo Supabase.
+- **"7 dias" = 168 horas exatas**, contadas pelo relógio do banco (ativação com `now()`, cadastro com `profiles.created_at`).
+- **Teste não é assinatura:**
+  - não cria `subscriptions`, `payments` nem cobertura;
+  - **não dá selo nem prioridade anual**: `store_active_plan` continua só com assinatura.
+
+  Preços inalterados: Mensal R$ 59,99 e Anual R$ 480,00.
+- **Mantém as travas existentes:** responsável ativo, loja não excluída, sem exclusão em andamento.
+- **Implementação:** `supabase/proposals/20261224000100_free_trial.sql`, que nasce com a campanha **desligada**. A ativação (`supabase/proposals/campaign/free_trial.activate.sql`) e o encerramento antecipado (`free_trial.stop.sql`, irreversível) são passos separados e exigem autorização. Detalhes, riscos e testes em `docs/PROPOSTA-TESTE-GRATUITO.md`.
+- **Conflito:** `20261215000100_demo_access.sql` (não aplicada) redefine a mesma função `store_has_paid_access`. Não aplicar a demonstração depois do teste gratuito sem reescrevê-la.

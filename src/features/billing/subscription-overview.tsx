@@ -15,7 +15,10 @@ const date = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeZone: "A
 const fmtDate = (v: string | null) => (v ? date.format(new Date(v)) : "—");
 const money = (v: number, currency = "BRL") => new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(Number(v));
 
-export type StoreCoverage = { id: string; name: string; paid: boolean; plan: string | null; periodEnd: string | null };
+export type StoreCoverage = { id: string; name: string; paid: boolean; accessStatus: "confirmed" | "unavailable"; plan: string | null; periodEnd: string | null; demoUntil: string | null; trialUntil: string | null };
+const trialFmt = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
+/** Teste gratuito: acesso sem plano (assinatura, quando existe, tem precedência na exibição). */
+const inTrial = (s: StoreCoverage) => s.paid && !s.plan && Boolean(s.trialUntil);
 export type BillingData = {
   subscriptions: { id: string; store_id: string | null; plan: string; price: number; status: string; current_period_end: string | null; cancel_at_period_end: boolean; created_at: string }[];
   plans: { code: string; name: string; price: number; billing_interval_months: number }[];
@@ -40,10 +43,22 @@ export function SubscriptionOverview({ stores, currentStoreId, data }: { stores:
           <p className={cn("text-sm", current.paid ? "text-white/60" : "text-muted")}>Loja ativa</p>
           <div className="mt-1 flex flex-wrap items-center gap-3">
             <h2 className="text-2xl font-extrabold tracking-tight">{current.name}</h2>
-            {current.paid ? <Badge tone="success"><CreditCard className="size-3" aria-hidden /> Plano {current.plan}</Badge> : <Badge>Sem assinatura</Badge>}
+            {current.accessStatus !== "confirmed"
+              ? <Badge tone="brand">Acesso não confirmado</Badge>
+              : inTrial(current)
+              ? <Badge tone="brand">Teste gratuito</Badge>
+              : current.paid && !current.plan && current.demoUntil
+              ? <Badge tone="brand">Demonstração</Badge>
+              : current.paid ? <Badge tone="success"><CreditCard className="size-3" aria-hidden /> Plano {current.plan}</Badge> : <Badge>Sem assinatura</Badge>}
           </div>
           <p className={cn("mt-2 text-sm", current.paid ? "text-white/70" : "text-muted")}>
-            {current.paid ? `Acesso liberado até ${fmtDate(current.periodEnd)}.` : "Loja oculta para motoboys. Publicar, buscar motoboys, ver interessados e solicitar contato estão bloqueados."}
+            {current.accessStatus !== "confirmed"
+              ? "Não foi possível confirmar o estado de acesso neste momento. Tente novamente mais tarde."
+              : inTrial(current)
+              ? `Funções pagas liberadas gratuitamente até ${trialFmt.format(new Date(current.trialUntil!))} (horário de Brasília). Não é uma assinatura e nada é cobrado. O selo e a prioridade de Assinante Anual são exclusivos do plano anual. Para continuar depois dessa data, assine um dos planos abaixo.`
+              : current.paid && !current.plan && current.demoUntil
+              ? `Funções pagas liberadas para demonstração até ${fmtDate(current.demoUntil)}. Não é uma assinatura e nada é cobrado.`
+              : current.paid ? `Acesso liberado até ${fmtDate(current.periodEnd)}.` : "Loja oculta para motoboys. Publicar, buscar motoboys, ver interessados e solicitar contato estão bloqueados."}
           </p>
         </section>
       )}
@@ -110,7 +125,9 @@ export function SubscriptionOverview({ stores, currentStoreId, data }: { stores:
             <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
               <span className="font-medium">{s.name}</span>
               <span className="flex items-center gap-2">
-                {s.paid ? <><Badge tone="success">Visível</Badge><span className="text-xs text-muted">até {fmtDate(s.periodEnd)}</span></> : <Badge>Oculta</Badge>}
+                {s.accessStatus !== "confirmed"
+                  ? <Badge tone="brand">Acesso não confirmado</Badge>
+                  : s.paid ? <><Badge tone="success">Visível</Badge><span className="text-xs text-muted">{inTrial(s) ? `teste gratuito até ${trialFmt.format(new Date(s.trialUntil!))}` : !s.plan && s.demoUntil ? `demonstração até ${fmtDate(s.demoUntil)}` : `até ${fmtDate(s.periodEnd)}`}</span></> : <Badge>Oculta</Badge>}
               </span>
             </li>
           ))}

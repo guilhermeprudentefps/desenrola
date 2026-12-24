@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
-import { getPaidStoreIds, likeTerm, listStores, pageOf } from "@/features/admin/queries";
+import { getFreeTrialEnds, getPaidStoreIds, likeTerm, listStores, pageOf } from "@/features/admin/queries";
 import { AdminTable, FilterBar, FilterText, Pager, RowLink, fmtDate, param } from "@/features/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { requireRole } from "@/lib/auth/dal";
@@ -14,7 +14,8 @@ export default async function Page({ searchParams }: PageProps<"/admin/estabelec
   const uf = param(sp.uf).toUpperCase();
   const page = pageOf(param(sp.pagina));
   const { rows, total } = await listStores({ q, state: uf, page });
-  const paid = await getPaidStoreIds(rows.map((r) => r.id));
+  const ids = rows.map((r) => r.id);
+  const [paid, trial] = await Promise.all([getPaidStoreIds(ids), getFreeTrialEnds(ids)]);
 
   return (
     <>
@@ -29,7 +30,9 @@ export default async function Page({ searchParams }: PageProps<"/admin/estabelec
         columns={[
           { header: "Loja", cell: (r) => <RowLink href={`/admin/estabelecimentos/${r.id}`}>{r.name}</RowLink> },
           { header: "Região", cell: (r) => `${r.neighborhood}, ${r.city}/${r.state}` },
-          { header: "Assinatura", cell: (r) => (paid.has(r.id) ? <Badge tone="success">Vigente</Badge> : <Badge>Sem acesso pago</Badge>) },
+          { header: "Assinatura", cell: (r) => (paid.has(r.id) ? <Badge tone="success">Vigente</Badge>
+            : trial.has(r.id) ? <Badge tone="brand">Teste gratuito até {fmtDate(trial.get(r.id))}</Badge>
+            : <Badge>Sem acesso pago</Badge>) },
           { header: "Procurando motoboys", cell: (r) => (r.is_searching ? "Sim" : "Não") },
           { header: "Cadastro", cell: (r) => fmtDate(r.created_at, false) },
         ]}

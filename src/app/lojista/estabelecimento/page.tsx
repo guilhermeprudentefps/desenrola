@@ -76,7 +76,7 @@ export default async function Page() {
                   {visible
                     ? <Badge tone="success"><Eye className="size-3" aria-hidden /> Visível para motoboys</Badge>
                     : <Badge><EyeOff className="size-3" aria-hidden /> Oculta para motoboys</Badge>}
-                  <Badge tone={access.kind === "assinatura" ? "success" : "neutral"}>{access.label}</Badge>
+                  <Badge tone={access.kind === "assinatura" ? "success" : access.kind === "demonstracao" || access.kind === "teste_gratuito" ? "brand" : "neutral"}>{access.label}</Badge>
                 </div>
                 {store.description
                   ? <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink/80">{store.description}</p>
